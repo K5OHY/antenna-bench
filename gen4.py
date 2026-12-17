@@ -1,0 +1,377 @@
+# Builds the classic-designs library data: for each design and each geometry option,
+# NEC-2 (nec2c) antenna-only results per band over average Sommerfeld ground, plus a
+# simplified-ground (reflection-coefficient, MMANA-like) run. Feed line, balun and tuner
+# are computed in the page so the reader can change them.
+import os, sys, json, subprocess, tempfile, itertools, numpy as np
+from concurrent.futures import ThreadPoolExecutor
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+NEC = os.environ.get('NEC2C', 'nec2c')
+import loop
+FT = 0.3048
+GND = (13, 0.005)            # average ground
+GROUNDS = {'poor': (5, 0.001), 'avg': (13, 0.005), 'good': (20, 0.03), 'salt': (81, 5.0)}
+R14 = 0.814e-3               # 14 AWG
+R18 = 0.512e-3
+BANDF = {'80m': 3.6, '60m': 5.35, '40m': 7.15, '30m': 10.12, '20m': 14.15, '17m': 18.1, '15m': 21.2, '12m': 24.94, '10m': 28.4}
+
+HG = 0.006   # height of 'on the ground' radials (m, 1 mm radius). NEC-2 can't put wires in the soil; 6 mm was calibrated so NEC-2
+             # matches N6LF's measured 7.2 MHz on-ground radial data (QEX 2009: 4/8/16/32 radials -> 90/52/41/38 ohm, +2.3/+3.8/+4.2 dB);
+             # NEC-2 gives 96/57/44/40 ohm, +2.2/+3.3/+3.7 dB. The old 1 in (25 mm) gave 47/39/37/37 ohm: far too little ground loss.
+G = 0.5   # feed / base segment length (m). Must match the neighbouring segments: a 5 cm feed segment next to 0.5 m ones inflated NEC-2 gain by ~1.2 dB
+def nseg(a, b, fmax=29.7):
+    L = np.linalg.norm(np.subtract(b, a)); return max(1, int(np.ceil(L / (300 / max(fmax, 29.7) / 20))))
+
+def deck(wires, f, ex, ground='somm', loads=(), rp=True, gnd=GND):
+    D = ['CM x', 'CE']
+    for i, (a, b, r, n) in enumerate(wires, 1):
+        D.append(f"GW {i} {n} {a[0]:.4f} {a[1]:.4f} {a[2]:.4f} {b[0]:.4f} {b[1]:.4f} {b[2]:.4f} {r}")
+    D += ['GE 1', 'LD 5 0 0 0 5.8E7']
+    D.append(f"GN 2 0 0 0 {gnd[0]} {gnd[1]}" if ground == 'somm' else f"GN 0 0 0 0 {gnd[0]} {gnd[1]}")
+    D += [f"EX 0 {ex[0]} {ex[1]} 0 1 0", f"FR 0 1 0 0 {f} 0", "RP 0 46 72 1000 0 0 2 5 0 0" if rp else "XQ", "EN"]
+    return '\n'.join(D) + '\n'
+
+def run(d):
+    with tempfile.TemporaryDirectory() as t:
+        open(f"{t}/a.nec", "w").write(d)
+        subprocess.run([NEC, "-i", f"{t}/a.nec", "-o", f"{t}/a.out"], check=True, capture_output=True)
+        return loop.parse(open(f"{t}/a.out").read())
+
+def W(a, b, r=R14, fmax=29.7, n=None): return (tuple(a), tuple(b), r, n or nseg(a, b, fmax))
+
+def analyse(wires, f, ex, gnd=GND):
+    full = run(deck(wires, f, ex, gnd=gnd)); simp = run(deck(wires, f, ex, ground='simple', gnd=gnd))
+    p, ps = full['pat'], simp['pat']
+    hemi = loop.hemi(p); cond = full['Ploss'] / full['Pin']
+    phs = np.unique(p[:, 1])
+    ph15 = max(phs, key=lambda ph: loop.gat(p, 15, ph))
+    def cut(ph):
+        ph = ph % 360
+        s = p[np.isclose(p[:, 1], ph)]
+        if not len(s):  # pattern stored 0..355; ph+180 always on grid
+            return []
+        return [round(max(g, -30), 1) for t, _, _, _, g in sorted(s.tolist(), key=lambda r: -r[0])]  # elevation 0..90
+    g, el, az = loop.best(p); gs, els, _ = loop.best(ps)
+    return dict(Z=[round(full['Z'].real, 1), round(full['Z'].imag, 1)],
+                g10=round(loop.gmax_el(p, 10), 1), g15=round(loop.gmax_el(p, 15), 1), gmax=round(float(g), 1), to=int(round(el)),
+                hemi=round(hemi, 3), hemiS=round(loop.hemi(ps), 3), cond=round(cond, 4),
+                mm=[round(loop.gmax_el(ps, 15), 1), round(float(gs), 1), int(round(els)), round(1 - cond, 3)],
+                elA=cut(ph15), elB=cut(ph15 + 180),
+                elM=[round(max(float(p[np.isclose(p[:, 0], 90 - e), 4].max()), -30), 1) for e in range(0, 92, 2)],   # best over every azimuth at each elevation
+                az=[round(max(gg, -30), 1) for t, ph, _, _, gg in p.tolist() if t == 74 and ph % 10 == 0],
+                azE={str(e): [round(max(gg, -30), 1) for t, ph, _, _, gg in p.tolist() if t == 90 - e and ph % 10 == 0]
+                     for e in sorted({2, 4, 6, 10, 14, 16, 20, 2 * int(round(float(el) / 2))})})
+
+# ---------------- geometries ----------------
+def doublet(L, apex, shape):
+    leg = L / 2 * FT; hc = apex * FT
+    if shape == 'flat': he = hc
+    else: he = max(6 * FT, hc - leg * np.sin(np.radians(20)))
+    dx = np.sqrt(leg ** 2 - (hc - he) ** 2); g = G
+    w = [W((-g / 2, 0, hc), (g / 2, 0, hc), R18, n=1), W((-g / 2, 0, hc), (-g / 2 - dx, 0, he), R18), W((g / 2, 0, hc), (g / 2 + dx, 0, he), R18)]
+    return w, (1, 1), dict(ends=round(he / FT))
+
+def dipole20(h, shape, leg=None):
+    hc = h * FT; leg = leg or 5.05; g = G
+    he = hc if shape == 'flat' else hc - leg * np.sin(np.radians(30))
+    dx = np.sqrt(leg ** 2 - (hc - he) ** 2)
+    w = [W((-g / 2, 0, hc), (g / 2, 0, hc), n=1), W((-g / 2, 0, hc), (-g / 2 - dx, 0, he), fmax=14.5 * 2), W((g / 2, 0, hc), (g / 2 + dx, 0, he), fmax=29)]
+    return w, (1, 1), dict(ends=round(he / FT, 1), leg=leg)
+
+def trim(build, f, lo, hi, *args):
+    # leg length for X=0 at f (secant on two NEC runs)
+    def X(L):
+        w, ex, _ = build(*args, leg=L); return run(deck(w, f, ex, rp=False))['Z'].imag
+    a, b = lo, hi; xa, xb = X(a), X(b)
+    for _ in range(6):
+        c = b - xb * (b - a) / (xb - xa); a, xa, b, xb = b, xb, c, X(c)
+        if abs(xb) < 2: break
+    return b
+
+def efhw(top, shape, Lft=66):
+    L = Lft * FT; feed = 3 * FT; hc = top * FT
+    if shape == 'sloper':
+        dx = np.sqrt(L ** 2 - (hc - feed) ** 2); path = [(0, 0, feed), (dx, 0, hc)]
+    elif shape == 'invv':
+        half = L / 2; far = max(10 * FT, hc - 28 * FT); feed = max(feed, hc - 28 * FT)
+        d1 = np.sqrt(half ** 2 - (hc - feed) ** 2); d2 = np.sqrt(half ** 2 - (hc - far) ** 2); path = [(0, 0, feed), (d1, 0, hc), (d1 + d2, 0, far)]
+    else:  # inverted L: up 'top' then horizontal
+        path = [(0, 0, feed), (0, 0, hc), (L - (hc - feed), 0, hc)]
+    w = [W((-G, 0, feed), (0, 0, feed), R18, n=1)]
+    for a, b in zip(path, path[1:]): w.append(W(a, b, R18))
+    w.append(W((-G, 0, feed), (-G - 10 * FT, 0, 0.5 * FT), R18))   # 10 ft counterpoise / coax shield stub
+    return w, (1, 1), dict(wire=Lft)
+
+def efhw_trim(top, shape):
+    # cut the wire the way builders do: the length that keeps the worst SWR (ideal 49:1, 50 ohm) lowest on 40/20/15/10 m
+    best = None
+    for Lft in np.arange(64, 72.01, 0.5):
+        w, ex, _ = efhw(top, shape, Lft); worst = 0
+        for f in (7.15, 14.15, 21.2, 28.4):
+            z = run(deck(w, f, ex, rp=False))['Z'] / 49; g = abs((z - 50) / (z + 50)); worst = max(worst, (1 + g) / (1 - g))
+        if best is None or worst < best[0]: best = (worst, Lft)
+    return efhw(top, shape, float(best[1]))
+
+VTRIM = {}
+def vbuild(base, nrad, f, leg=None):
+    # quarter-wave for the band; raised radials slope from the base to stakes 6 in up (portable style);
+    # base 0 = ground mounted, radials 1 in up (NEC-2 can't bury wires)
+    lam = 299.79 / f; zb = base * FT if base else HG; L = leg or 0.24 * lam; rad = 0.25 * lam; r = 1e-3
+    tip = 0.15 if base else zb; dz = zb - tip; rh = np.sqrt(max(rad ** 2 - dz ** 2, 0.01)); fm = f * 1.1
+    w = [W((0, 0, zb), (0, 0, zb + G), r, n=1), W((0, 0, zb + G), (0, 0, zb + G + L), r, fmax=fm)]
+    for k in range(nrad):
+        a = 2 * np.pi * k / nrad; w.append(W((0, 0, zb), (rh * np.cos(a), rh * np.sin(a), tip), R18 if base else 1e-3, fmax=fm))
+    return w, (1, 1), {}
+def vtrim(base, nrad, f):
+    k = (base, nrad, f)
+    if k not in VTRIM:
+        lam = 299.79 / f
+        def X(L): w, ex, _ = vbuild(base, nrad, f, leg=L); return run(deck(w, f, ex, rp=False))['Z'].imag
+        a, b = 0.22 * lam, 0.25 * lam; xa, xb = X(a), X(b)
+        for _ in range(8):
+            c = b - xb * (b - a) / (xb - xa); a, xa, b, xb = b, xb, c, X(c)
+            if abs(xb) < 1: break
+        VTRIM[k] = b
+    return VTRIM[k]
+def vertical_band(o, band):
+    f = BANDF[band]; return vbuild(o['base'], o['nrad'], f, leg=vtrim(o['base'], o['nrad'], f))
+
+def loop40(h):
+    s = 35 * FT; z = h * FT; c = [(0, 0, z), (s, 0, z), (s, s, z), (0, s, z)]
+    w = [W((s / 2 - G / 2, 0, z), (s / 2 + G / 2, 0, z), n=1), W((s / 2 + G / 2, 0, z), c[1]), W(c[1], c[2]), W(c[2], c[3]), W(c[3], c[0]), W(c[0], (s / 2 - G / 2, 0, z))]
+    return w, (1, 1), {}
+
+def halfsquare(top, k=1.0):
+    zt = top * FT; v = 17 * FT * k; span = 34.4 * FT * k
+    w = [W((0, 0, zt - v), (0, 0, zt - G)), W((0, 0, zt - G), (0, 0, zt), n=1), W((0, 0, zt), (span, 0, zt)), W((span, 0, zt), (span, 0, zt - v))]
+    return w, (2, 1), dict(k=round(k, 4))
+
+def halfsquare_trim(top):
+    # scale both verticals and the top wire together until the corner feed is resonant on 14.15 MHz
+    def X(k): w, ex, _ = halfsquare(top, k); return run(deck(w, 14.15, ex, rp=False))['Z'].imag
+    a, b = 1.0, 1.05; xa, xb = X(a), X(b)
+    for _ in range(8):
+        c = b - xb * (b - a) / (xb - xa); a, xa, b, xb = b, xb, c, X(c)
+        if abs(xb) < 1: break
+    return halfsquare(top, b)
+
+
+# ---------------- added designs (Dec 17) ----------------
+def loop_fed(pts, edge, frac, gap=G, r=R14, fmax=29.7):
+    """closed polygon pts; fed wire of length gap centred at fraction frac of edge (pts[edge] -> pts[edge+1])."""
+    n = len(pts); P = [np.array(p, float) for p in pts]
+    a, b = P[edge], P[(edge + 1) % n]; u = (b - a) / np.linalg.norm(b - a); c = a + (b - a) * frac
+    p0, p1 = c - u * gap / 2, c + u * gap / 2
+    chain = [p1] + [P[(edge + 1 + i) % n] for i in range(n)] + [p0]
+    w = [W(tuple(p0), tuple(p1), r, n=1)]
+    for q0, q1 in zip(chain, chain[1:]): w.append(W(tuple(q0), tuple(q1), r, fmax=fmax))
+    return w
+
+def delta_geom(bottom, feed, k=1.0):
+    lam = 299.79 / 14.15; side = lam / 3 * k; zb = bottom * FT; h = side * np.sqrt(3) / 2
+    pts = [(-side / 2, 0, zb), (0, 0, zb + h), (side / 2, 0, zb)]   # left corner, apex, right corner
+    edge, frac = {'bottom': (2, 0.5), 'corner': (0, (G / 2 + 0.02) / side), 'apex': (0, 0.25)}[feed]
+    # 'apex': a quarter wave down from the apex = 3/4 of a side (perimeter ~1 wavelength), so 1/4 of the side up from the corner
+    return loop_fed(pts, edge, frac, fmax=15.5), (1, 1), dict(k=round(k, 4))
+def delta_trim(bottom, feed):
+    def X(k): w, ex, _ = delta_geom(bottom, feed, k); return run(deck(w, 14.15, ex, rp=False))['Z'].imag
+    a, b = 1.0, 1.04; xa, xb = X(a), X(b)
+    for _ in range(8):
+        c = b - xb * (b - a) / (xb - xa); a, xa, b, xb = b, xb, c, X(c)
+        if abs(xb) < 1: break
+    return delta_geom(bottom, feed, b)
+
+LTRIM = {}
+def linked_band(o, band):
+    f = BANDF[band]; key_ = (o['apex'], o['shape'], band)
+    def build(leg):
+        hc = o['apex'] * FT; g = G
+        he = hc if o['shape'] == 'flat' else max(min(hc, 1.8), hc - leg * np.sin(np.radians(30)))
+        dx = np.sqrt(leg ** 2 - (hc - he) ** 2)
+        return [W((-g / 2, 0, hc), (g / 2, 0, hc), n=1), W((-g / 2, 0, hc), (-g / 2 - dx, 0, he), fmax=f * 1.1), W((g / 2, 0, hc), (g / 2 + dx, 0, he), fmax=f * 1.1)]
+    if key_ not in LTRIM:
+        lam = 299.79 / f
+        def X(L): return run(deck(build(L), f, (1, 1), rp=False))['Z'].imag
+        a, b = 0.23 * lam, 0.25 * lam; xa, xb = X(a), X(b)
+        for _ in range(8):
+            c = b - xb * (b - a) / (xb - xa); a, xa, b, xb = b, xb, c, X(c)
+            if abs(xb) < 1: break
+        LTRIM[key_] = b
+    return build(LTRIM[key_]), (1, 1), {}
+
+def efrw(L, shape, top):
+    Lm = L * FT; feed = 3 * FT; hc = top * FT
+    if shape == 'sloper':
+        dz = min(hc - feed, Lm * 0.8); dx = np.sqrt(Lm ** 2 - dz ** 2); path = [(0, 0, feed), (dx, 0, feed + dz)]
+    else:
+        up = min(hc - feed, Lm); path = [(0, 0, feed), (0, 0, feed + up)] + ([(Lm - up, 0, feed + up)] if Lm - up > 0.1 else [])
+    w = [W((-G, 0, feed), (0, 0, feed), R18, n=1)]
+    for a, b in zip(path, path[1:]): w.append(W(a, b, R18))
+    w.append(W((-G, 0, feed), (-G - 17 * FT * 0.95, 0, 0.3), R18))   # 17 ft counterpoise sloping to the ground
+    return w, (1, 1), dict(wire=L)
+
+def ryb_band(o, band):
+    # 25 ft radiator through a 4:1 unun. 'raised': feed 3.5 ft up, radials run out nearly level (fence posts).
+    # 'ground': unun at the foot of the pole (1 ft up), radials drop to the soil and lie on it (modeled 1 in up:
+    # NEC-2 can't bury wires, so 1-2 ground radials come out somewhat optimistic).
+    whip = 25 * FT; rad = 16.6 * FT; r = 1e-3; n = o['nrad']
+    zb = 3.5 * FT if o['mount'] == 'raised' else 1 * FT
+    w = [W((0, 0, zb), (0, 0, zb + G), r, n=1), W((0, 0, zb + G), (0, 0, zb + whip), r)]
+    for k in range(n):
+        a = 2 * np.pi * k / n; c, s_ = np.cos(a), np.sin(a)
+        if o['mount'] == 'raised':
+            w.append(W((0, 0, zb), (rad * c, rad * s_, zb * 0.9), r))
+        else:
+            d = 0.35; w.append(W((0, 0, zb), (d * c, d * s_, HG), r)); w.append(W((d * c, d * s_, HG), ((rad - 0.4) * c, (rad - 0.4) * s_, HG), r))
+    return w, (1, 1), {}
+
+CTRIM = {}
+def chal_build(f, Lw, base):
+    zb = base * FT; cp = Lw * 0.35; fm = f * 1.1
+    w = [W((0, 0, zb), (0, 0, zb + G), 1e-3, n=1), W((0, 0, zb + G), (0, 0, zb + G + Lw), 1e-3, fmax=fm),
+         W((0, 0, zb), (np.sqrt(max(cp ** 2 - (zb - 0.05) ** 2, 0.01)), 0, 0.05), R18, fmax=fm)]   # counterpoise laid out to the ground
+    return w
+def chal_band(o, band):
+    f = BANDF[band]; k = (o['base'], band)
+    if k not in CTRIM:
+        lam = 299.79 / f
+        def X(L): return run(deck(chal_build(f, L, o['base']), f, (1, 1), rp=False))['Z'].imag
+        a, b = 0.33 * lam, 0.37 * lam; xa, xb = X(a), X(b)
+        for _ in range(8):
+            c = b - xb * (b - a) / (xb - xa); a, xa, b, xb = b, xb, c, X(c)
+            if abs(xb) < 2: break
+        CTRIM[k] = b
+    return chal_build(f, CTRIM[k], o['base']), (1, 1), {}
+
+ATRIM = {}
+def el_build(f, L, x, zb, feed):
+    rad = 0.25 * 299.79 / f; fm = f * 1.15; tip = 0.6
+    dz = zb - tip; rh = np.sqrt(max(rad ** 2 - dz ** 2, 0.01))
+    w = [W((x, 0, zb), (x, 0, zb + G), 1e-3, n=1) if feed else W((x, 0, zb), (x, 0, zb + G), 1e-3, n=1),
+         W((x, 0, zb + G), (x, 0, zb + G + L), 1e-3, fmax=fm)]
+    for sgn in (1, -1): w.append(W((x, 0, zb), (x, sgn * rh, tip), R18, fmax=fm))   # two radials, broadside to the boom
+    return w
+def el_trim(f_target, zb):
+    k = (round(f_target, 3), zb)
+    if k not in ATRIM:
+        lam = 299.79 / f_target
+        def X(L): return run(deck(el_build(f_target, L, 0, zb, True), f_target, (1, 1), rp=False))['Z'].imag
+        a, b = 0.22 * lam, 0.25 * lam; xa, xb = X(a), X(b)
+        for _ in range(8):
+            c = b - xb * (b - a) / (xb - xa); a, xa, b, xb = b, xb, c, X(c)
+            if abs(xb) < 1: break
+        ATRIM[k] = b
+    return ATRIM[k]
+def array_band(o, band):
+    f = BANDF[band]; zb = 4 * FT; lam = 299.79 / f; sp = o['sp'] * lam
+    els = [('refl', -sp, f * 0.982), ('drv', 0.0, f * 1.018)] + ([('dir', sp, f * 1.05)] if o['nel'] == 3 else [])
+    w = []
+    for name, x, ft in els:
+        L = el_trim(ft, zb); w += el_build(f, L, x, zb, name == 'drv')
+    return w, (5, 1), {}          # wire 5 = driven element's feed segment (4 wires per element, reflector first)
+
+MTRIM = {}
+IN = 0.0254
+# KJ6ER Marauder field dimensions (inches) from his Dec 2026 PDF: driven whip, reflector whip, crosswire (top and bottom identical)
+KJM = {'20m': (189, 227, 152), '17m': (145, 176, 118), '15m': (122, 149, 100), '12m': (101, 125, 84), '10m': (89, 112, 75)}
+def mar_build(band, k=1.0, gap=6, zb_in=20, pig=8, rr=2e-3):  # one radius for every wire: stepped radii (thick whip, thin wire) broke NEC-2's power balance by 13%
+    # 20 in PVC bases, 8 in pigtail from the unun to the driven whip, top crosswire from the driven whip tip to a 6 in nylon
+    # gap at the (taller) reflector tip, bottom crosswire from the reflector base back to a 6 in gap at the driven base,
+    # 48 in counterpoise drooping to the ground. k scales all his field lengths: he notes the model wants them ~4% longer.
+    rw, fw, cw = [x * k for x in KJM[band]]; zb = zb_in * IN; Hd = zb + (pig + rw) * IN; Hr = zb + fw * IN
+    L = (cw + gap) * IN; S = np.sqrt(L ** 2 - (Hr - Hd) ** 2); u = np.array([S, 0, Hr - Hd]) / L
+    tip = np.array([0, 0, Hd]) + u * cw * IN
+    return [W((0, 0, zb), (0, 0, zb + G), rr, n=1), W((0, 0, zb + G), (0, 0, Hd), rr), W((0, 0, Hd), tuple(tip), rr),
+            W((S, 0, Hr), (S, 0, zb), rr), W((S, 0, zb), (gap * IN, 0, zb), rr), W((0, 0, zb), (-1.0, 0, 0.05), rr)]
+def marauder_band(o, band):
+    f = BANDF[band]
+    if band not in MTRIM:
+        ks = np.arange(1.0, 1.26, 0.01); Z = [run(deck(mar_build(band, k), f, (1, 1), rp=False))['Z'] for k in ks]
+        best = None
+        for i in range(len(ks) - 1):
+            if Z[i].imag * Z[i + 1].imag <= 0 and Z[i].real > 800:
+                k = ks[i] + 0.01 * Z[i].imag / (Z[i].imag - Z[i + 1].imag)
+                if best is None or Z[i].real > best[1]: best = (k, Z[i].real)
+        MTRIM[band] = best[0] if best else ks[int(np.argmax([z.real for z in Z]))]
+    return mar_build(band, MTRIM[band]), (1, 1), dict(k=round(MTRIM[band], 3))
+
+ALLB = ['80m', '60m', '40m', '30m', '20m', '17m', '15m', '12m', '10m']
+
+def dipole_band(o, band):
+    # resonant half-wave for this band, center height given in wavelengths of this band
+    lam = 299.79 / BANDF[band]
+    return linked_band(dict(apex=o['hl'] * lam / FT, shape=o['shape']), band)
+
+DESIGNS = []
+def design(id, **kw): DESIGNS.append(dict(id=id, **kw))
+
+design('doublet', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], extra80=True,
+       opts=[('len', 'Length', [44, 66, 88, 93, 102, 135], 'ft', 66), ('apex', 'Center height', [15, 20, 25, 30, 35, 40, 45, 50, 55, 60], 'ft', 30), ('shape', 'Shape', ['invv', 'flat'], '', 'invv')],
+       build=lambda o: doublet(o['len'], o['apex'], o['shape']))
+design('dipole', bands=ALLB, perband=True, opts=[('hl', 'Center height', [0.1, 0.15, 0.2, 0.25, 0.375, 0.5, 0.625, 0.75, 1.0], 'λ', 0.5), ('shape', 'Shape', ['invv', 'flat'], '', 'invv')],
+       build=lambda o: (None, (1, 1), {}), bandbuild=dipole_band)
+design('efhw', bands=['40m', '20m', '17m', '15m', '12m', '10m'], opts=[('top', 'High end', [15, 20, 25, 30, 35, 40, 45, 50], 'ft', 30), ('shape', 'Shape', ['invl', 'sloper', 'invv'], '', 'invl')],
+       build=lambda o: efhw_trim(o['top'], o['shape']))
+design('vertical', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('base', 'Mount', [0, 1, 4, 8], 'ft', 4), ('nrad', 'Radials', [2, 4, 8, 16, 32], '', 4), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
+       build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=vertical_band)
+design('loop', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], opts=[('h', 'Height', [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60], 'ft', 30)],
+       build=lambda o: loop40(o['h']))
+design('halfsquare', bands=['20m'], opts=[('top', 'Top wire height', [20, 25, 30, 35, 40, 45, 50], 'ft', 30)],
+       build=lambda o: halfsquare_trim(o['top']))
+
+design('linked', bands=ALLB, perband=True, opts=[('apex', 'Center height', [15, 20, 25, 30, 35, 40, 45, 50], 'ft', 30), ('shape', 'Shape', ['invv', 'flat'], '', 'invv')],
+       build=lambda o: (None, (1, 1), {}), bandbuild=linked_band)
+design('efrw', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], opts=[('len', 'Wire length', [29, 35.5, 41, 53, 58, 71], 'ft', 35.5), ('shape', 'Shape', ['invl', 'sloper'], '', 'sloper'), ('top', 'High end', [15, 20, 25, 30, 35, 40], 'ft', 30)],
+       build=lambda o: efrw(o['len'], o['shape'], o['top']))
+design('delta', bands=['20m'], opts=[('feed', 'Feed point', ['apex', 'corner', 'bottom'], '', 'apex'), ('bottom', 'Bottom wire height', [3, 5, 8, 10, 15, 20], 'ft', 5), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
+       build=lambda o: (lambda r: (r[0], r[1], dict(r[2], gnd=o['gnd'])))(delta_trim(o['bottom'], o['feed'])))
+design('array', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('nel', 'Elements', [2, 3], '', 2), ('sp', 'Spacing', [0.1, 0.15, 0.2, 0.25], 'λ', 0.15), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
+       build=lambda o: (None, (5, 1), dict(gnd=o['gnd'])), bandbuild=array_band)
+design('rybakov', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('mount', 'Radials', ['ground', 'raised'], '', 'ground'), ('nrad', 'How many radials', [1, 2, 4, 8, 16], '', 1), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
+       build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=ryb_band)
+design('challenger', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('base', 'Base height', [1, 2, 3, 4], 'ft', 3), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
+       build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=chal_band)
+design('marauder', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
+       build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=marauder_band)
+
+def kv(v): return ('%d' % v if float(v).is_integer() else repr(v)) if isinstance(v, float) else str(v)   # match JavaScript String(v)
+def key(o): return '|'.join(kv(o[k]) for k in sorted(o))
+
+import os
+ONLY = os.environ.get('ONLY')
+OUTF = os.path.join(HERE, 'classic.json')
+OUT = json.load(open(OUTF)) if ONLY else {}
+def save():   # atomic: write a temp file, then rename over the old one
+    tmp = OUTF + '.tmp'; json.dump(OUT, open(tmp, 'w'), separators=(',', ':')); os.replace(tmp, OUTF)
+for d in DESIGNS:
+    if ONLY and d['id'] not in ONLY.split(','): continue
+    names = [x[0] for x in d['opts']]
+    combos = [dict(zip(names, vals)) for vals in itertools.product(*[x[2] for x in d['opts']])]
+    geos = {}
+    def one(o):
+        w, ex, info = d['build'](o)
+        bands = list(d['bands']) + (['80m'] if d.get('extra80') and o['len'] >= 88 else [])
+        gk = info.pop('gnd', 'avg'); gp = GROUNDS[gk]; info['gnd'] = [gp[0], gp[1] * 1000]
+        pack = lambda w: [[round(v, 3) for v in a + b] + [r, n] for a, b, r, n in w]
+        if d.get('perband'):
+            res, wb = {}, {}
+            for b in bands:
+                wv, ex, _ = d['bandbuild'](o, b); res[b] = analyse(wv, BANDF[b], ex, gp); wb[b] = pack(wv)
+            return key(o), dict(w=wb['20m'], wb=wb, ex=list(ex), info=info, b=res)
+        res = {b: analyse(w, BANDF[b], ex, gp) for b in bands}
+        return key(o), dict(w=pack(w), ex=list(ex), info=info, b=res)
+    if d['id'] == 'marauder':
+        for b in d['bands']: marauder_band({}, b)
+    with ThreadPoolExecutor(4) as pool:
+        for k, v in pool.map(one, combos): geos[k] = v
+    if d['id'] == 'vertical':   # reflection-only ground can't take wires 1 in up: borrow the 1 ft model's split and MMANA-style figures
+        for k, v in geos.items():
+            if k.startswith('0|'):
+                ref = geos['1|' + k[2:]]
+                for b in v['b']: v['b'][b]['hemiS'] = ref['b'][b]['hemiS']; v['b'][b]['mm'] = ref['b'][b]['mm']; v['b'][b]['mmBorrowed'] = 1
+    OUT[d['id']] = dict(opts=[dict(k=k, label=l, vals=v, unit=u, dflt=df) for k, l, v, u, df in d['opts']], geos=geos)
+    g0 = geos[key({x[0]: x[4] for x in d['opts']})]
+    save()
+    print(d['id'], len(geos), {b: (r['Z'], r['gmax'], r['to']) for b, r in g0['b'].items()}, flush=True)
+save()
+print('bytes', len(json.dumps(OUT, separators=(',', ':'))))

@@ -1,0 +1,47 @@
+"""Sanity checks for the NEC pipeline (gen4.py + loop.py). Run: python3 validate.py"""
+import numpy as np
+import os, sys
+__file__ = os.path.abspath(__file__)
+exec(open(os.path.join(os.path.dirname(__file__), 'gen4.py')).read().split("import os\nONLY")[0])
+def deck_g(wires, f, ex, gline):
+    d = deck(wires, f, ex)
+    return '\n'.join(l for l in d.split('\n') if not l.startswith('GN')).replace('GE 1', 'GE 0' if gline is None else 'GE 1').replace('LD 5', (gline + '\nLD 5') if gline else 'LD 5')
+rows = []
+def check(name, got, want, tol):
+    ok = abs(got - want) <= tol; rows.append((name, got, want, ok)); print(f"{'PASS' if ok else 'FAIL'}  {name}: {got:.3f} (expect {want} ± {tol})")
+# 1. free-space half-wave dipole, thin copper wire, 14.15 MHz, trimmed: gain 2.15 dBi, R ~ 72 Ω, radiated = input
+w, ex, _ = dipole20(30, 'flat', leg=trim(dipole20, 14.15, 4.7, 5.0, 30, 'flat'))
+w = [(tuple(a[:2]) + (a[2] - 9.144 + 1000,), tuple(b[:2]) + (b[2] - 9.144 + 1000,), r, n) for a, b, r, n in w]   # lift far from any ground
+fs = run(deck_g(w, 14.15, ex, None).replace('RP 0 46 72 1000 0 0 2 5 0 0', 'RP 0 91 72 1000 0 0 2 5 0 0'))
+p = fs['pat']; g = 10 ** (p[:, 4] / 10); th = np.radians(p[:, 0])
+wgt = np.sin(th) * np.radians(2) * np.radians(5); wgt[(p[:, 0] == 0) | (p[:, 0] == 180)] *= 0.5
+sphere = (g * wgt).sum() / (4 * np.pi)
+check('free-space dipole peak gain, dBi', p[:, 4].max(), 2.13, 0.1)
+check('free-space dipole feed R, ohm', fs['Z'].real, 72, 6)
+check('free-space power balance: radiated/(input - wire loss)', sphere / (1 - fs['Ploss'] / fs['Pin']), 1.0, 0.02)
+# 2. same dipole 30 ft over PERFECT ground: hemisphere integral (loop.hemi) must equal 1 - wire loss
+w2, ex2, _ = dipole20(30, 'flat', leg=trim(dipole20, 14.15, 4.7, 5.0, 30, 'flat'))
+pg = run(deck(w2, 14.15, ex2).replace('GN 2 0 0 0 13 0.005', 'GN 1'))
+check('perfect-ground power balance (hemi / (1 - wire loss))', loop.hemi(pg['pat']) / (1 - pg['Ploss'] / pg['Pin']), 1.0, 0.02)
+# 3. quarter-wave vertical over perfect ground: R ~ 36 Ω, peak ~ 5.15 dBi at the horizon
+lam = 299.79 / 14.15; L = 0.25 * lam * 0.97
+vw = [W((0, 0, 0), (0, 0, G), n=1), W((0, 0, G), (0, 0, L))]
+vp = run(deck(vw, 14.15, (1, 1)).replace('GN 2 0 0 0 13 0.005', 'GN 1'))
+check('quarter-wave over perfect ground, feed R, ohm', vp['Z'].real, 36, 4)
+check('quarter-wave over perfect ground, peak dBi', vp['pat'][:, 4].max(), 5.15, 0.2)
+# 4. every library design, default build, 20 m, over perfect ground: power in must equal power radiated + wire loss
+for d in DESIGNS:
+    o = {x[0]: x[4] for x in d['opts']}
+    w, ex, _ = d['bandbuild'](o, '20m') if d.get('perband') else d['build'](o)
+    r = run(deck(w, 14.15, ex).replace(f"GN 2 0 0 0 {GND[0]} {GND[1]}", 'GN 1'))
+    tol = 0.05 if d['id'] == 'marauder' else 0.03   # 2000-ohm end feed + wires ending 1 ft from the other whip: NEC-2 balances to ~4% (0.2 dB)
+    check(f"{d['id']}: power balance over perfect ground", loop.hemi(r['pat']) / (1 - r['Ploss'] / r['Pin']), 1.0, tol)
+# 5. on-ground radials vs N6LF's field measurements (QEX 2009, 7.2 MHz, soil 15 mS/m eps 30, 33 ft radials on the ground)
+def onground(n, f=7.2, Lr=33 * FT):
+    w = [W((0, 0, HG), (0, 0, HG + G), 1e-3, n=1), W((0, 0, HG + G), (0, 0, HG + 0.245 * 299.79 / f), 1e-3)]
+    w += [W((0, 0, HG), (Lr * np.cos(2 * np.pi * k / n), Lr * np.sin(2 * np.pi * k / n), HG), 1e-3) for k in range(n)]
+    return run(deck(w, f, (1, 1), gnd=(30, 0.015)))
+for n, meas in ((4, 89.8), (8, 51.8), (16, 40.5), (32, 37.7)):
+    check(f"on-ground radials, {n} radials: feed R vs N6LF measured", onground(n)['Z'].real, meas, 0.12 * meas)
+print(f"\n{sum(r[3] for r in rows)}/{len(rows)} checks passed")
+sys.exit(0 if all(r[3] for r in rows) else 1)
