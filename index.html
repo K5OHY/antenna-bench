@@ -500,6 +500,7 @@ let DL=null;try{window.claude?.use?.('downloads').then(d=>{DL=d},()=>{})}catch(e
 async function saveFile(kind){
   const s=setup(S.ant),F=files(S.ant,s,geo(S.ant,s.o)),name=F.name+'.'+kind,data=F[kind];
   if(DL){try{await DL.save({filename:name+(kind==='maa'?'.txt':''),data});$('fMsg').textContent=kind==='maa'?'Saved. Remove the .txt from the name before opening.':'Saved.';}catch(e){$('fMsg').textContent='Not saved.';}return;}
+  if(!window.claude){try{const u=URL.createObjectURL(new Blob([data],{type:'text/plain'})),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);$('fMsg').textContent=`Saved ${name} to your downloads.`;return;}catch(e){}}
   S.show=kind;renderAnt();try{await navigator.clipboard.writeText(data);$('fMsg').textContent=`Saving isn't available here, so the text was copied. Paste it into ${name}.`}catch(e){$('fMsg').textContent=`Copy the text below into a file named ${name}.`}
 }
 function renderReading(){
