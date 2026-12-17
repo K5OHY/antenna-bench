@@ -134,7 +134,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
     <div class="chips" id="aBands" style="margin-top:18px"></div>
     <div class="grid2">
       <div class="box"><h3>Elevation pattern</h3><p class="small" id="aLeg" style="margin:0 0 6px"></p><svg class="chart" id="aEl" height="290"></svg><p class="small mute">Net dBi in the best direction, after all losses. Hover, tap or scroll on a chart to read the gain at any angle.</p></div>
-      <div class="box"><h3 id="aAzT">Azimuth</h3><div class="chips" style="margin:0 0 6px"><button data-azm="dx" id="azDx">At your chosen angle</button><button data-azm="peak" id="azPk">At the peak angle</button></div><svg class="chart" id="aAz" height="290"></svg></div>
+      <div class="box"><h3 id="aAzT">Azimuth</h3><div class="chips" style="margin:0 0 6px"><button data-azm="dx" id="azDx">At your chosen angle</button><button data-azm="peak" id="azPk">At the peak angle</button></div><svg class="chart" id="aAz" height="290"></svg><p class="small mute">The copper sketch is the antenna seen from above, turned the same way as the pattern (a dot is a vertical whip). The dashed line runs through its strongest direction: the elevation chart is a slice along that line, with the front on its right.</p></div>
     </div>
   </div></div>
 
@@ -377,11 +377,21 @@ function frame(svg,half){
 function elPath(F,A,B){const P=[];A.forEach((g,i)=>{const t=i*2*Math.PI/180;P.push([F.cx+F.r(g)*Math.cos(t),F.cy-F.r(g)*Math.sin(t)])});
   for(let i=B.length-1;i>=0;i--){const t=Math.PI-i*2*Math.PI/180,g=B[i];P.push([F.cx+F.r(g)*Math.cos(t),F.cy-F.r(g)*Math.sin(t)])}
   return 'M'+P.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join('L');}
-function drawEl(svg,ser){const F=frame(svg,true);let s=F.s;
+function drawEl(svg,ser,fb){const F=frame(svg,true);let s=F.s;if(fb)s+=`<text x="${F.cx-F.R}" y="${F.cy+18}" style="fill:#a3b1aa">← Back</text><text x="${F.cx+F.R}" y="${F.cy+18}" text-anchor="end" style="fill:#a3b1aa">Front →</text>`;
   ser.forEach((q,i)=>{s+=`<path d="${elPath(F,q.A,q.B)}" fill="${i?'none':q.c+'22'}" stroke="${q.c}" stroke-width="${i?2:2.5}"/>`;});
   s+='<g class="leg">';ser.forEach((q,i)=>{if(q.label)s+=`<text x="6" y="${18+i*20}" style="fill:${q.c};font-weight:600;font-size:14px">${esc(q.label)}</text>`;});s+='</g>';svg.innerHTML=s+'<g class="cur"></g>';svg._st={half:true,ser,F};if(svg._ang!=null)cursor(svg,svg._ang);}
-function drawAz(svg,ser){const F=frame(svg,false);let s=F.s;
-  ser.forEach((q,i)=>{s+=`<path d="M${q.az.map((g,k)=>{const t=(90-k*10)*Math.PI/180;return (F.cx+F.r(g)*Math.cos(t)).toFixed(1)+','+(F.cy-F.r(g)*Math.sin(t)).toFixed(1)}).join('L')}Z" fill="${i?'none':q.c+'22'}" stroke="${q.c}" stroke-width="2"/>`;});s+='<g class="leg">';ser.forEach((q,i)=>{if(q.label)s+=`<text x="6" y="${18+i*20}" style="fill:${q.c};font-weight:600;font-size:14px">${esc(q.label)}</text>`;});s+='</g>';svg.innerHTML=s+'<g class="cur"></g>';svg._st={half:false,ser,F};if(svg._ang!=null)cursor(svg,svg._ang);}
+function topView(F,W,az){
+  /* the antenna seen from above, same orientation as the azimuth plot (NEC x axis points up, y axis right) */
+  const xs=W.flatMap(v=>[v[0],v[3]]),ys=W.flatMap(v=>[v[1],v[4]]),mx=(Math.min(...xs)+Math.max(...xs))/2,my=(Math.min(...ys)+Math.max(...ys))/2;
+  const ext=Math.max(...W.flatMap(v=>[Math.hypot(v[0]-mx,v[1]-my),Math.hypot(v[3]-mx,v[4]-my)]),0.5),sc=F.R*0.42/ext,P=(x,y)=>[F.cx+(y-my)*sc,F.cy-(x-mx)*sc];
+  let s='<g opacity="0.95">';
+  const k=az.indexOf(Math.max(...az)),t=(90-k*10)*Math.PI/180,ex=F.cx+F.R*0.92*Math.cos(t),ey=F.cy-F.R*0.92*Math.sin(t),bx=F.cx-F.R*0.92*Math.cos(t),by=F.cy+F.R*0.92*Math.sin(t);
+  s+=`<line x1="${bx}" y1="${by}" x2="${ex}" y2="${ey}" stroke="#a3b1aa" stroke-dasharray="5 5"/><circle cx="${ex}" cy="${ey}" r="4" fill="#a3b1aa"/><text x="${F.cx+F.R*0.74*Math.cos(t)+6}" y="${F.cy-F.R*0.74*Math.sin(t)-7}" style="fill:#a3b1aa;font-weight:600">Front</text>`;
+  W.forEach(v=>{if(Math.hypot(v[0]-v[3],v[1]-v[4])<0.05)return;const a=P(v[0],v[1]),b=P(v[3],v[4]);s+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="#f2a978" stroke-width="3" stroke-linecap="round"/>`;});
+  W.forEach(v=>{if(Math.hypot(v[0]-v[3],v[1]-v[4])<0.05&&Math.abs(v[2]-v[5])>0.5){const a=P(v[0],v[1]);s+=`<circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="4.5" fill="#f2a978"/>`;}});
+  return s+'</g>';}
+function drawAz(svg,ser,W){const F=frame(svg,false);let s=F.s;
+  ser.forEach((q,i)=>{s+=`<path d="M${q.az.map((g,k)=>{const t=(90-k*10)*Math.PI/180;return (F.cx+F.r(g)*Math.cos(t)).toFixed(1)+','+(F.cy-F.r(g)*Math.sin(t)).toFixed(1)}).join('L')}Z" fill="${i?'none':q.c+'22'}" stroke="${q.c}" stroke-width="2"/>`;});if(W)s+=topView(F,W,ser[0].az);s+='<g class="leg">';ser.forEach((q,i)=>{if(q.label)s+=`<text x="6" y="${18+i*20}" style="fill:${q.c};font-weight:600;font-size:14px">${esc(q.label)}</text>`;});s+='</g>';svg.innerHTML=s+'<g class="cur"></g>';svg._st={half:false,ser,F};if(svg._ang!=null)cursor(svg,svg._ang);}
 function sketch(svg,W,big){
   const w=svg.clientWidth||300,h=+svg.getAttribute('height')||110;
   /* oblique view: depth (y) goes up and to the right, so loops and radials show their shape */
@@ -453,9 +463,9 @@ function renderAnt(){
   $('fBal').innerHTML=m.bals.map(b=>`<option ${b===s.f.bal?'selected':''}>${b}</option>`).join('');
   $('aBands').innerHTML=BORDER.filter(x=>g.b[x]).map(x=>`<button class="${x===S.abnd?'on':''}" data-ab="${x}">${bname(x)}</button>`).join('');
   const same=key(s.o)===key(dflt(id).o)&&JSON.stringify(s.f)===JSON.stringify(dflt(id).f);
-  const ser=[{A:q.elA,B:q.elB,c:COL[0],label:`Your build ${fmt(q.gmax)}`}];if(!same&&d0)ser.push({A:d0.elA,B:d0.elB,c:COL[1],label:`Default build ${fmt(d0.gmax)}`});drawEl($('aEl'),ser);
+  const ser=[{A:q.elA,B:q.elB,c:COL[0],label:`Your build ${fmt(q.gmax)}`}];if(!same&&d0)ser.push({A:d0.elA,B:d0.elB,c:COL[1],label:`Default build ${fmt(d0.gmax)}`});drawEl($('aEl'),ser,1);
   const ud=dflt(id);$('aLeg').innerHTML=same||!d0?`<span style="color:${COL[0]}">●</span> This is the default build. Change anything below and the default stays on the charts for comparison.`:`<span style="color:${COL[0]}">●</span> <b>Your build</b>: ${esc(m2(id,s))}, ${s.f.len} ft of ${LINES[s.f.line].n}. <span style="color:${COL[1]}">●</span> <b>Default build</b>, for comparison: ${esc(m2(id,ud))}, ${ud.f.len} ft of ${LINES[ud.f.line].n}.`;
-  const sa=[{az:q.az,c:COL[0],label:'Your build'}];if(!same&&d0)sa.push({az:d0.az,c:COL[1],label:'Default build'});drawAz($('aAz'),sa);$('aAzT').textContent=`Azimuth at ${q.azEl}° above the horizon`;$('azDx').className=S.azm==='dx'?'on':'';$('azPk').className=S.azm==='peak'?'on':'';$('azDx').textContent=`At your chosen angle (${S.ang}°)`;$('azPk').textContent=`At the peak angle (${q.to}°)`;
+  const sa=[{az:q.az,c:COL[0],label:'Your build'}];if(!same&&d0)sa.push({az:d0.az,c:COL[1],label:'Default build'});drawAz($('aAz'),sa,(g.wb&&g.wb[S.abnd])||g.w);$('aAzT').textContent=`Azimuth at ${q.azEl}° above the horizon`;$('azDx').className=S.azm==='dx'?'on':'';$('azPk').className=S.azm==='peak'?'on':'';$('azDx').textContent=`At your chosen angle (${S.ang}°)`;$('azPk').textContent=`At the peak angle (${q.to}°)`;
   const parts=q.losses.filter(x=>x[1]>0.004).map(([n,v])=>[n,v,lcol(n)]).concat([['Radiated',q.rad,'#e8834a']]);
   $('wTitle').textContent=`Where your 100 W goes on ${bname(S.abnd)}`;
   $('wStack').innerHTML=parts.map(([n,v,c])=>`<i title="${esc(n)}" style="width:${(v*100).toFixed(2)}%;background:${c}"></i>`).join('');
