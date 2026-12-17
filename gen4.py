@@ -325,7 +325,7 @@ design('efrw', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], opts=[('
        build=lambda o: efrw(o['len'], o['shape'], o['top']))
 design('delta', bands=['20m'], opts=[('feed', 'Feed point', ['apex', 'corner', 'bottom'], '', 'apex'), ('bottom', 'Bottom wire height', [3, 5, 8, 10, 15, 20], 'ft', 5), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (lambda r: (r[0], r[1], dict(r[2], gnd=o['gnd'])))(delta_trim(o['bottom'], o['feed'])))
-design('array', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('nel', 'Elements', [2, 3], '', 2), ('sp', 'Spacing', [0.1, 0.15, 0.2, 0.25], 'λ', 0.15), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
+design('array', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('nel', 'Elements', [2, 3], '', 2), ('sp', 'Spacing', [0.1, 0.15, 0.2, 0.25], 'λ', 0.2), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (None, (5, 1), dict(gnd=o['gnd'])), bandbuild=array_band)
 design('rybakov', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('mount', 'Radials', ['ground', 'raised'], '', 'ground'), ('nrad', 'How many radials', [1, 2, 4, 8, 16], '', 1), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=ryb_band)
