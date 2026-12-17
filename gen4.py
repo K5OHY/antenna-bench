@@ -298,9 +298,8 @@ def marauder_band(o, band):
 ALLB = ['80m', '60m', '40m', '30m', '20m', '17m', '15m', '12m', '10m']
 
 def dipole_band(o, band):
-    # resonant half-wave for this band, center height given in wavelengths of this band
-    lam = 299.79 / BANDF[band]
-    return linked_band(dict(apex=o['hl'] * lam / FT, shape=o['shape']), band)
+    # resonant half-wave for this band, center height in feet (the page shows it in wavelengths too)
+    return linked_band(dict(apex=o['h'], shape=o['shape']), band)
 
 DESIGNS = []
 def design(id, **kw): DESIGNS.append(dict(id=id, **kw))
@@ -308,7 +307,7 @@ def design(id, **kw): DESIGNS.append(dict(id=id, **kw))
 design('doublet', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], extra80=True,
        opts=[('len', 'Length', [44, 66, 88, 93, 102, 135], 'ft', 66), ('apex', 'Center height', [15, 20, 25, 30, 35, 40, 45, 50, 55, 60], 'ft', 30), ('shape', 'Shape', ['invv', 'flat'], '', 'invv')],
        build=lambda o: doublet(o['len'], o['apex'], o['shape']))
-design('dipole', bands=ALLB, perband=True, opts=[('hl', 'Center height', [0.1, 0.15, 0.2, 0.25, 0.375, 0.5, 0.625, 0.75, 1.0], 'λ', 0.5), ('shape', 'Shape', ['invv', 'flat'], '', 'invv')],
+design('dipole', bands=ALLB, perband=True, opts=[('h', 'Center height', [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 100], 'ft', 30), ('shape', 'Shape', ['invv', 'flat'], '', 'invv')],
        build=lambda o: (None, (1, 1), {}), bandbuild=dipole_band)
 design('efhw', bands=['40m', '20m', '17m', '15m', '12m', '10m'], opts=[('top', 'High end', [15, 20, 25, 30, 35, 40, 45, 50], 'ft', 30), ('shape', 'Shape', ['invl', 'sloper', 'invv'], '', 'invl')],
        build=lambda o: efhw_trim(o['top'], o['shape']))

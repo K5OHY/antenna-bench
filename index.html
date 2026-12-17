@@ -253,7 +253,7 @@ const META={
   geo:o=>`${o.len} ft of 18 AWG, center at ${o.apex} ft`+(o.len===93?'. The ZS6BKW length, here fed like any doublet; the classic ZS6BKW uses about 40 ft of 450 Ω line and then coax':'')},
  dipole:{name:'Half-wave dipole',short:'The reference antenna: a resonant half-wave on coax, cut for any band from 80 to 10 m.',sup:'1 mast, 2 tie-offs',feed:{line:'rg8x',len:25,bal:'1:1 choke'},bals:['1:1 choke'],
   vids:[YT('R1ZzjqHnc4E','Dipole vs Vertical for DX: Why Ground Matters'),YT('PJ4i3W5rRGI','DIY Rigid V-Dipole: Build, Radiation Patterns & Field Test'),YT('Ga-SmFOKoz0','Compare Antennas with RBN: Dipole vs. 40m Loop')],reads:['ivp','lobe','swr'],
-  geo:(o,w)=>w?`Legs of ${(LEN(w,1)+0.82).toFixed(1)} ft each, trimmed to resonance on ${bname(S.abnd)}, center at ${Math.round(o.hl*983.6/BF[S.abnd])} ft (${LAM[o.hl]||o.hl+' λ'})`:`Half-wave dipole, center at ${LAM[o.hl]||o.hl+' λ'}`},
+  geo:(o,w)=>w?`Legs of ${(LEN(w,1)+0.82).toFixed(1)} ft each, trimmed to resonance on ${bname(S.abnd)}, center at ${o.h} ft (${(o.h*BF[S.abnd]/983.6).toFixed(2)} λ)`:`Half-wave dipole, center at ${o.h} ft`},
  efhw:{name:'End-fed half-wave',short:'About 68 ft of wire and a 49:1 transformer for 40, 20, 15 and 10 m.',sup:'1 pole or tree',feed:{line:'rg8x',len:25,bal:'49:1'},bals:['49:1'],
   vids:[YT('XUM2XEPHLuM','EFHW Part One: Easy, Cheap, and Efficient 49:1 Build'),YT('_psdSDVXAC8','EFHW Part Two: Which Configuration Works Best?'),YT('5IcLyyPcqxw','EFHW Part 3: POTA & DX Performance')],reads:['ef135','invl','cp'],
   geo:(o,w)=>{const L=w?w.slice(1,-1).reduce((a,v)=>a+Math.hypot(v[3]-v[0],v[4]-v[1],v[5]-v[2]),0)/0.3048:66;return `${L.toFixed(1)} ft of 18 AWG, cut for the best all-round SWR on 40, 20, 15 and 10 m, fed 3 ft up with a 10 ft counterpoise, high end at ${o.top} ft`}},
@@ -320,8 +320,8 @@ const PRESETS={doublet:[['Window line to a 1:1 balun at the tuner',{line:'ll450'
 const ALLB=['80m','60m','40m','30m','20m','17m','15m','12m','10m'];
 const RES={dipole:ALLB,halfsquare:['20m'],vertical:['40m','30m','20m','17m','15m','12m','10m'],efhw:['40m','20m','15m','10m'],linked:ALLB,delta:['20m'],array:['20m','17m','15m','12m','10m'],challenger:['20m','17m','15m','12m','10m'],marauder:['20m','17m','15m','12m','10m']};
 const HORIZ=new Set(['doublet','dipole','loop','linked']);
-const HK={linked:'apex',efrw:'top',doublet:'apex',efhw:'top',loop:'h',halfsquare:'top'};
-function cmpSetup(id,hv,b='20m'){if(hv==='mine')return setup(id);const s=dflt(id);if(HK[id])s.o[HK[id]]=+hv;if(id==='dipole'){const x=+hv*BF[b]/983.6;s.o.hl=D.dipole.opts[0].vals.reduce((p,v)=>Math.abs(v-x)<Math.abs(p-x)?v:p);}s.f.len=+hv+20;return s;}
+const HK={linked:'apex',efrw:'top',doublet:'apex',dipole:'h',efhw:'top',loop:'h',halfsquare:'top'};
+function cmpSetup(id,hv,b='20m'){if(hv==='mine')return setup(id);const s=dflt(id);if(HK[id])s.o[HK[id]]=+hv;s.f.len=+hv+20;return s;}
 function m2(id,s){return D[id].opts.map(q=>{const v=s.o[q.k],t=optLabel(q,v,false);return q.k==='base'?(v?`raised ${v} ft`:'on the ground'):q.k==='nrad'?`${v} radials`:q.k==='gnd'?(v==='salt'?'salt water':t.toLowerCase()+' ground'):q.k==='shape'?t.replace(/^./,ch=>ch.toLowerCase()):q.label.toLowerCase()+' '+t;}).join(', ');}
 function dflt(id){const o={};D[id].opts.forEach(q=>o[q.k]=q.dflt);return {o,f:Object.assign({},META[id].feed)};}
 const key=o=>Object.keys(o).sort().map(k=>o[k]).join('|');
@@ -427,14 +427,14 @@ function renderCompare(){
   $('cSum').innerHTML=`On ${bname(b)} at ${S.ang}° (your chosen angle), the <b style="color:${COL[0]}">${esc(META[a].name)}</b> is <b>${Math.abs(d).toFixed(1)} dB ${d>=0?'stronger':'weaker'}</b> than the <b style="color:${COL[1]}">${esc(META[c].name)}</b>${Math.abs(d)>=6?`, about ${Math.round(Math.abs(d)/6)} S-unit${Math.abs(d)>=9?'s':''}`:''}.`;
   $('cSum').innerHTML+=` At its best angle the ${esc(META[a].name)} peaks at <b>${fmt(pk(A))} dBi</b> (${A.to}°) and the ${esc(META[c].name)} at <b>${fmt(pk(B))} dBi</b> (${B.to}°).`;
   const desc=(id,s)=>`${META[id].name}: ${m2(id,s)}, ${s.f.len} ft of ${LINES[s.f.line].n}`;
-  $('cNote').textContent=(hv==='mine'?'Each design at the setup you last picked on its page. ':(()=>{const up=[a,c].filter(x=>HK[x]||x==='dipole').map(x=>META[x].name),v=[a,c].filter(x=>!HK[x]&&x!=='dipole').map(x=>META[x].name.toLowerCase());return (up.length?`${up.join(' and ')} at ${hv} ft${[a,c].includes('dipole')?' (the dipole at its nearest height option, in wavelengths)':''}. `:'')+(v.length?`The ${v.join(' and ')} stands on its usual mount, since a vertical's height is its whip, not a mast. `:'')+`Each uses its usual feed line type, cut to the same length, ${+hv+20} ft. `})())+desc(a,sa)+'. '+desc(c,sb)+'.';
+  $('cNote').textContent=(hv==='mine'?'Each design at the setup you last picked on its page. ':(()=>{const up=[a,c].filter(x=>HK[x]).map(x=>META[x].name),v=[a,c].filter(x=>!HK[x]).map(x=>META[x].name.toLowerCase());return (up.length?`${up.join(' and ')} at ${hv} ft. `:'')+(v.length?`The ${v.join(' and ')} stands on its usual mount, since a vertical's height is its whip, not a mast. `:'')+`Each uses its usual feed line type, cut to the same length, ${+hv+20} ft. `})())+desc(a,sa)+'. '+desc(c,sb)+'.';
   drawEl($('cEl'),[{A:A.elA,B:A.elB,c:COL[0],label:`${META[a].name} ${fmt(pk(A))}`},{A:B.elA,B:B.elB,c:COL[1],label:`${META[c].name} ${fmt(pk(B))}`}]);$('cAzT').textContent=S.azm==='peak'?`Azimuth at each one's peak angle (${A.to}° and ${B.to}°)`:`Azimuth at ${S.ang}° (your chosen angle)`;drawAz($('cAz'),[{az:A.az,c:COL[0],label:META[a].name},{az:B.az,c:COL[1],label:META[c].name}]);
 }
 
 /* ---------- design page ---------- */
 const lcol=n=>/reflection/i.test(n)?'#c4a27a':/ground/i.test(n)?'#8a6b4e':/tuner/i.test(n)?'#f0d36a':/wire/i.test(n)?'#c9b8ff':/balun|transformer|choke/i.test(n)?'#ef6b5b':'#9b7fd1';
 const LAM={0.25:'¼ λ',0.375:'⅜ λ',0.5:'½ λ',0.625:'⅝ λ',0.75:'¾ λ',1:'1 λ'};
-const optLabel=(q,v,ft=true)=>q.k==='hl'?(LAM[v]||v+' λ')+(ft?` (${Math.round(v*983.6/BF[S.abnd])} ft on ${bname(S.abnd)})`:''):q.k==='base'?(v===0?'On the ground':`Raised ${v} ft`):SHAPE[v]||(v+(q.unit?' '+q.unit:'')+(q.k==='len'&&v===93?' (ZS6BKW)':''));
+const optLabel=(q,v,ft=true)=>q.k==='h'&&S.ant==='dipole'&&ft?`${v} ft (${(v*BF[S.abnd]/983.6).toFixed(2)} λ on ${bname(S.abnd)})`:q.k==='base'?(v===0?'On the ground':`Raised ${v} ft`):SHAPE[v]||(v+(q.unit?' '+q.unit:'')+(q.k==='len'&&v===93?' (ZS6BKW)':''));
 function save(){try{localStorage.setItem('bench-set3',JSON.stringify(SET))}catch(e){}}
 function renderAnt(){
   const id=S.ant,m=META[id],s=setup(id),g=geo(id,s.o);
