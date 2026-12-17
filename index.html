@@ -489,7 +489,7 @@ function files(id,s,g){
       'Sommerwire TUNER: L, radio, 100, 1000, 2000, 25',`Sommerwire GND: ${(g.info&&g.info.gnd||[13,5]).join(', ')}, sommerfeld`].filter(Boolean).join('\r\n')]).join('\r\n')+'\r\n';
   const nec=[`CM ${nm}`,`CM ${META[id].geo(s.o,gw)}. Sommerfeld ${gName(g.info&&g.info.gnd)}. Metres.`,'CE'].concat(gw.map((v,i)=>`GW ${i+1} ${v[7]} ${v.slice(0,6).map(x=>x.toFixed(4)).join(' ')} ${v[6]}`),
     ['GE 1','LD 5 0 0 0 5.8E7',`GN 2 0 0 0 ${(g.info&&g.info.gnd||[13,5])[0]} ${((g.info&&g.info.gnd||[13,5])[1]/1000)}`,`EX 0 ${g.ex[0]} ${g.ex[1]} 0 1 0`,`FR 0 1 0 0 ${f} 0`,'RP 0 46 72 1000 0 0 2 5 0 0','EN']).join('\n')+'\n';
-  return {maa,nec,name:`k5ohy-${id}-${key(s.o).replace(/\|/g,'-')}`};
+  return {maa,nec,name:`${META[id].name.toLowerCase().replace(/[^a-z0-9.]+/g,'-').replace(/^-|-$/g,'')}-${S.abnd}-${key(s.o).replace(/\|/g,'-')}`};
 }
 async function shareLink(text){
   try{const st=new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'));const b=new Uint8Array(await new Response(st).arrayBuffer());
