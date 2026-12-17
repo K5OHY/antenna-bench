@@ -305,30 +305,30 @@ DESIGNS = []
 def design(id, **kw): DESIGNS.append(dict(id=id, **kw))
 
 design('doublet', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], extra80=True,
-       opts=[('len', 'Length', [44, 66, 88, 93, 102, 135], 'ft', 66), ('apex', 'Center height', [15, 20, 25, 30, 35, 40, 45, 50, 55, 60], 'ft', 30), ('shape', 'Shape', ['invv', 'flat'], '', 'invv')],
+       opts=[('len', 'Length', [44, 66, 88, 93, 102, 135], 'ft', 66), ('apex', 'Center height', [15, 20, 25, 30, 35, 40, 45, 50, 55, 60], 'ft', 40), ('shape', 'Shape', ['invv', 'flat'], '', 'invv')],
        build=lambda o: doublet(o['len'], o['apex'], o['shape']))
-design('dipole', bands=ALLB, perband=True, opts=[('h', 'Center height', [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 100], 'ft', 30), ('shape', 'Shape', ['invv', 'flat'], '', 'invv')],
+design('dipole', bands=ALLB, perband=True, opts=[('h', 'Center height', [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 100], 'ft', 40), ('shape', 'Shape', ['invv', 'flat'], '', 'invv')],
        build=lambda o: (None, (1, 1), {}), bandbuild=dipole_band)
-design('efhw', bands=['40m', '20m', '17m', '15m', '12m', '10m'], opts=[('top', 'High end', [15, 20, 25, 30, 35, 40, 45, 50], 'ft', 30), ('shape', 'Shape', ['invl', 'sloper', 'invv'], '', 'invl')],
+design('efhw', bands=['40m', '20m', '17m', '15m', '12m', '10m'], opts=[('top', 'High end', [15, 20, 25, 30, 35, 40, 45, 50], 'ft', 40), ('shape', 'Shape', ['invl', 'sloper', 'invv'], '', 'invl')],
        build=lambda o: efhw_trim(o['top'], o['shape']))
-design('vertical', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('base', 'Mount', [0, 1, 4, 8], 'ft', 4), ('nrad', 'Radials', [2, 4, 8, 16, 32], '', 4), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
+design('vertical', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('base', 'Mount', [0, 1, 4, 8], 'ft', 8), ('nrad', 'Radials', [2, 4, 8, 16, 32], '', 4), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=vertical_band)
-design('loop', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], opts=[('h', 'Height', [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60], 'ft', 30)],
+design('loop', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], opts=[('h', 'Height', [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60], 'ft', 40)],
        build=lambda o: loop40(o['h']))
-design('halfsquare', bands=['20m'], opts=[('top', 'Top wire height', [20, 25, 30, 35, 40, 45, 50], 'ft', 30)],
+design('halfsquare', bands=['20m'], opts=[('top', 'Top wire height', [20, 25, 30, 35, 40, 45, 50], 'ft', 40)],
        build=lambda o: halfsquare_trim(o['top']))
 
-design('linked', bands=ALLB, perband=True, opts=[('apex', 'Center height', [15, 20, 25, 30, 35, 40, 45, 50], 'ft', 30), ('shape', 'Shape', ['invv', 'flat'], '', 'invv')],
+design('linked', bands=ALLB, perband=True, opts=[('apex', 'Center height', [15, 20, 25, 30, 35, 40, 45, 50], 'ft', 40), ('shape', 'Shape', ['invv', 'flat'], '', 'invv')],
        build=lambda o: (None, (1, 1), {}), bandbuild=linked_band)
-design('efrw', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], opts=[('len', 'Wire length', [29, 35.5, 41, 53, 58, 71], 'ft', 35.5), ('shape', 'Shape', ['invl', 'sloper'], '', 'sloper'), ('top', 'High end', [15, 20, 25, 30, 35, 40], 'ft', 30)],
+design('efrw', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], opts=[('len', 'Wire length', [29, 35.5, 41, 53, 58, 71], 'ft', 35.5), ('shape', 'Shape', ['invl', 'sloper'], '', 'sloper'), ('top', 'High end', [15, 20, 25, 30, 35, 40], 'ft', 40)],
        build=lambda o: efrw(o['len'], o['shape'], o['top']))
-design('delta', bands=['20m'], opts=[('feed', 'Feed point', ['apex', 'corner', 'bottom'], '', 'apex'), ('bottom', 'Bottom wire height', [3, 5, 8, 10, 15, 20], 'ft', 5), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
+design('delta', bands=['20m'], opts=[('feed', 'Feed point', ['apex', 'corner', 'bottom'], '', 'apex'), ('bottom', 'Bottom wire height', [3, 5, 8, 10, 15, 20], 'ft', 15), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (lambda r: (r[0], r[1], dict(r[2], gnd=o['gnd'])))(delta_trim(o['bottom'], o['feed'])))
-design('array', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('nel', 'Elements', [2, 3], '', 2), ('sp', 'Spacing', [0.1, 0.15, 0.2, 0.25], 'λ', 0.2), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
+design('array', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('nel', 'Elements', [2, 3], '', 3), ('sp', 'Spacing', [0.1, 0.15, 0.2, 0.25], 'λ', 0.2), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (None, (5, 1), dict(gnd=o['gnd'])), bandbuild=array_band)
-design('rybakov', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('mount', 'Radials', ['ground', 'raised'], '', 'ground'), ('nrad', 'How many radials', [1, 2, 4, 8, 16], '', 1), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
+design('rybakov', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('mount', 'Radials', ['ground', 'raised'], '', 'raised'), ('nrad', 'How many radials', [1, 2, 4, 8, 16], '', 1), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=ryb_band)
-design('challenger', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('base', 'Base height', [1, 2, 3, 4], 'ft', 3), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
+design('challenger', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('base', 'Base height', [1, 2, 3, 4], 'ft', 4), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=chal_band)
 design('marauder', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=marauder_band)
