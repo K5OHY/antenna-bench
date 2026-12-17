@@ -356,8 +356,9 @@ function system(id,s,b){
   else{Z=div(Z,C(B.r));const q=line(Z,BF[b],L,T);el=q.eff;Z=q.Z;}
   const sw=swr(Z),et=!res&&sw>1.5?ltuner(Z):1;if(et==null)return null;const fe=et*eb*el,sh=dB(fe);
   const losses=T.bal?[['Tuner',1-et],[s.f.bal+' balun',et*(1-eb)],[T.n,et*eb*(1-el)]]:[['Tuner',1-et],[T.n,et*(1-el)],[s.f.bal==='49:1'?'49:1 transformer':s.f.bal,et*el*(1-eb)]];
-  const hm=Math.min(r.hemi,1-r.cond),hs=Math.min(r.hemiS??hm,1-r.cond),gnear=Math.max(0,hs-hm),gfar=Math.max(0,1-r.cond-hm-gnear);
-  losses.push(['Ground, nearby',fe*gnear],['Ground, far reflection',fe*gfar],['Wire',fe*r.cond]);
+  /* one ground figure: NEC's Sommerfeld total. Splitting it into near and far by running a second ground model proved unreliable for wires close to the soil */
+  const hm=Math.min(r.hemi,1-r.cond),gnear=Math.max(0,1-r.cond-hm),gfar=0;
+  losses.push([HORIZ.has(id)?'Ground under the antenna (mostly high-angle)':'Ground (soil near the base, and reflection)',fe*gnear],['Wire',fe*r.cond]);
   return {r,g,fe,sh,swr:sw,raw,res,tuner:!res&&sw>1.5,losses,gnear,gfar,rad:fe*hm,g10:r.g10+sh,g15:r.g15+sh,gA:atAng(r,S.ang)+sh,gmax:r.gmax+sh,to:r.to,
     elA:r.elA.map(v=>v+sh),elB:r.elB.map(v=>v+sh),az:azCut(r,S.azm==='peak'?r.to:S.ang).map(v=>v+sh),azEl:S.azm==='peak'?r.to:S.ang};
 }
@@ -461,9 +462,10 @@ function renderAnt(){
   $('wRows').innerHTML=parts.map(([n,v,c])=>`<div class="row"><span>${esc(n)}</span><div class="bar"><i style="width:${(v*100).toFixed(1)}%;background:${c}"></i></div><b style="text-align:right">${(v*100).toFixed(0)} W</b></div>`).join('');
   $('wNote').textContent=`Antenna impedance ${q.r.Z[0].toFixed(0)} ${q.r.Z[1]<0?'−':'+'} j${Math.abs(q.r.Z[1]).toFixed(0)} Ω. ${(q.rad*100).toFixed(0)} W leaves as signal, a ${(-dB(q.rad)).toFixed(1)} dB loss.`;
   const r=q.r;
-  $('vsTbl').querySelector('tbody').innerHTML=[['NEC reflection-coefficient ground (the method MMANA-GAL uses)',r.mm[0],r.mm[1],r.mm[2],r.mm[3]],['NEC-2, Sommerfeld real ground',r.g15,r.gmax,r.to,r.hemi],['NEC-2 plus your feed line, balun and tuner',q.g15,q.gmax,q.to,q.rad]]
+  const mmOK=r.mm&&r.mm[3]>0&&r.mm[3]<=1-r.cond+0.02&&r.mm[3]>=r.hemi-0.05;
+  $('vsTbl').querySelector('tbody').innerHTML=[...(mmOK?[['NEC reflection-coefficient ground (the method MMANA-GAL uses)',r.mm[0],r.mm[1],r.mm[2],r.mm[3]]]:[]),['NEC-2, Sommerfeld real ground',r.g15,r.gmax,r.to,r.hemi],['NEC-2 plus your feed line, balun and tuner',q.g15,q.gmax,q.to,q.rad]]
     .map(([n,a,b,c,e],i)=>`<tr${i==2?' style="color:var(--cu2)"':''}><td>${n}</td><td class="n">${fmt(a)}</td><td class="n">${fmt(b)}</td><td class="n">${c}°</td><td class="n">${(e*100).toFixed(0)}%</td></tr>`).join('');
-  $('vsNote').textContent=`The simple ground model calls this antenna ${(r.mm[3]*100).toFixed(0)}% efficient because it never counts the ${(Math.max(0,1-r.hemi-r.cond)*100).toFixed(0)}% the soil absorbs. The feed system costs another ${(-q.sh).toFixed(1)} dB that neither file shows on its own. Those numbers come from NEC's reflection-coefficient ground, the same kind of ground MMANA-GAL uses; they have not yet been checked against MMANA itself.`;
+  $('vsNote').textContent=!mmOK?`NEC's reflection-coefficient ground (the kind MMANA-GAL uses) gives no valid answer for wires this close to the soil, so that row is left out for this setup. The soil absorbs ${(Math.max(0,1-r.hemi-r.cond)*100).toFixed(0)}% of the antenna's power, and the feed system costs another ${(-q.sh).toFixed(1)} dB.`:`The simple ground model calls this antenna ${(r.mm[3]*100).toFixed(0)}% efficient because it never counts the ${(Math.max(0,1-r.hemi-r.cond)*100).toFixed(0)}% the soil absorbs. The feed system costs another ${(-q.sh).toFixed(1)} dB that neither file shows on its own. Those numbers come from NEC's reflection-coefficient ground, the same kind of ground MMANA-GAL uses; they have not yet been checked against MMANA itself.`;
   const o1=D[id].opts[0],bs=BORDER.filter(x=>o1.vals.some(v=>geo(id,Object.assign({},s.o,{[o1.k]:v})).b[x]));
   $('hTitle').textContent=id==='doublet'?'Which length for which bands?':`${o1.label} on every band`;
   $('hSub').textContent=`Net gain at ${S.ang}° (your chosen angle) in dBi with your other choices and feed line. Pick a cell to switch to it.`;
@@ -518,7 +520,7 @@ function pba(er,mS,f){const x=18*mS/f;let best=90,bm=9;
   return best;}
 function renderGround(id,s,q){
   const b=S.abnd,f=BF[b],isV=D[id].opts.some(q=>q.k==='gnd'),cur=(geo(id,s.o).info||{}).gnd||[13,5];
-  $('gLead').innerHTML=`On ${bname(b)} with your setup, about <b>${(q.losses.find(l=>/near/.test(l[0]))[1]*100).toFixed(0)} W</b> of 100 W heats the ground near the antenna and about <b>${(q.losses.find(l=>/reflection/.test(l[0]))[1]*100).toFixed(0)} W</b> is lost in the reflection far out. <span class="mute">(An estimate: the split comes from comparing two ground models, not from a direct measurement of either loss.)</span>`;
+  $('gLead').innerHTML=`On ${bname(b)} with your setup, about <b>${(q.fe*q.gnear*100).toFixed(0)} W</b> of 100 W is absorbed by the ground. `+(isV?'For a vertical, part of that heats the soil around the base, where return current flows (radials cut this part), and part is lost where the signal reflects off the ground farther out, right at the low angles (only better soil or salt water helps there).':'For a horizontal antenna most of it is radiation going steeply down into the soil under the antenna. At low angles horizontal signals reflect almost perfectly, so this loss barely touches low-angle gain.')+` <span class="mute">NEC gives the total; it can't reliably split the two.</span>`;
   const head=`<thead><tr><th>Ground</th><th class="n">εr</th><th class="n">Conductivity</th><th class="n">PBA on ${bname(b)}</th>${isV?`<th class="n">This vertical at ${S.ang}°</th><th class="n">Antenna power lost to ground</th>`:''}</tr></thead>`;
   const rows=GNDS.map(([k,n,d,er,ms])=>{let x='';
     if(isV){const z=system(id,{o:Object.assign({},s.o,{gnd:k}),f:s.f},b);x=z?`<td class="n">${fmt(z.gA)} dBi</td><td class="n">${((z.gnear+z.gfar)*100).toFixed(0)}%</td>`:'<td></td><td></td>';}
