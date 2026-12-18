@@ -459,18 +459,22 @@ function elPath(F,A,B){const P=[];A.forEach((g,i)=>{const t=i*2*Math.PI/180;P.pu
 function drawEl(svg,ser,fb){const F=frame(svg,true);let s=F.s;if(fb)s+=`<text x="${F.cx-F.R}" y="${F.cy+18}" style="fill:#a3b1aa">← Back</text><text x="${F.cx+F.R}" y="${F.cy+18}" text-anchor="end" style="fill:#a3b1aa">Front →</text>`;
   ser.forEach((q,i)=>{s+=`<path d="${elPath(F,q.A,q.B)}" fill="${i?'none':q.c+'22'}" stroke="${q.c}" stroke-width="${i?2:2.5}"/>`;});
   s+='<g class="leg">';ser.forEach((q,i)=>{if(q.label)s+=`<text x="6" y="${18+i*20}" style="fill:${q.c};font-weight:600;font-size:14px">${esc(q.label)}</text>`;});s+='</g>';svg.innerHTML=s+'<g class="cur"></g>';svg._st={half:true,ser,F};if(svg._ang!=null)cursor(svg,svg._ang);}
+/* azimuth data come every 5°: draw them at 1° with a monotone cubic between samples, so lobes look smooth but no peak or null is invented */
+function azFine(az){const n=az.length,st=360/n,o=[];for(let a=0;a<360;a++){const x=a/st,i=Math.floor(x),t=x-i,g=k=>az[((k%n)+n)%n];
+  const p0=g(i-1),p1=g(i),p2=g(i+1),p3=g(i+2),t2=t*t,t3=t2*t;let v=0.5*(2*p1+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3);
+  o.push(Math.min(Math.max(v,Math.min(p1,p2)),Math.max(p1,p2)));}return o;}
 function topView(F,W,az){
   /* the antenna seen from above, same orientation as the azimuth plot (NEC x axis points up, y axis right) */
   const xs=W.flatMap(v=>[v[0],v[3]]),ys=W.flatMap(v=>[v[1],v[4]]),mx=(Math.min(...xs)+Math.max(...xs))/2,my=(Math.min(...ys)+Math.max(...ys))/2;
   const ext=Math.max(...W.flatMap(v=>[Math.hypot(v[0]-mx,v[1]-my),Math.hypot(v[3]-mx,v[4]-my)]),0.5),sc=F.R*0.42/ext,P=(x,y)=>[F.cx+(y-my)*sc,F.cy-(x-mx)*sc];
   let s='<g opacity="0.95">';
-  const k=az.indexOf(Math.max(...az)),t=(90-k*10)*Math.PI/180,ex=F.cx+F.R*0.92*Math.cos(t),ey=F.cy-F.R*0.92*Math.sin(t),bx=F.cx-F.R*0.92*Math.cos(t),by=F.cy+F.R*0.92*Math.sin(t);
+  const k=az.indexOf(Math.max(...az)),t=(90-k*360/az.length)*Math.PI/180,ex=F.cx+F.R*0.92*Math.cos(t),ey=F.cy-F.R*0.92*Math.sin(t),bx=F.cx-F.R*0.92*Math.cos(t),by=F.cy+F.R*0.92*Math.sin(t);
   s+=`<line x1="${bx}" y1="${by}" x2="${ex}" y2="${ey}" stroke="#a3b1aa" stroke-dasharray="5 5"/><circle cx="${ex}" cy="${ey}" r="4" fill="#a3b1aa"/><text x="${F.cx+F.R*0.74*Math.cos(t)+6}" y="${F.cy-F.R*0.74*Math.sin(t)-7}" style="fill:#a3b1aa;font-weight:600">Front</text>`;
   W.forEach(v=>{if(Math.hypot(v[0]-v[3],v[1]-v[4])<0.05)return;const a=P(v[0],v[1]),b=P(v[3],v[4]);s+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="#f2a978" stroke-width="3" stroke-linecap="round"/>`;});
   W.forEach(v=>{if(Math.hypot(v[0]-v[3],v[1]-v[4])<0.05&&Math.abs(v[2]-v[5])>0.5){const a=P(v[0],v[1]);s+=`<circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="4.5" fill="#f2a978"/>`;}});
   return s+'</g>';}
 function drawAz(svg,ser,W){const F=frame(svg,false);let s=F.s;
-  ser.forEach((q,i)=>{s+=`<path d="M${q.az.map((g,k)=>{const t=(90-k*10)*Math.PI/180;return (F.cx+F.r(g)*Math.cos(t)).toFixed(1)+','+(F.cy-F.r(g)*Math.sin(t)).toFixed(1)}).join('L')}Z" fill="${i?'none':q.c+'22'}" stroke="${q.c}" stroke-width="2"/>`;});if(W)s+=topView(F,W,ser[0].az);s+='<g class="leg">';ser.forEach((q,i)=>{if(q.label)s+=`<text x="6" y="${18+i*20}" style="fill:${q.c};font-weight:600;font-size:14px">${esc(q.label)}</text>`;});s+='</g>';svg.innerHTML=s+'<g class="cur"></g>';svg._st={half:false,ser,F};if(svg._ang!=null)cursor(svg,svg._ang);}
+  ser.forEach((q,i)=>{s+=`<path d="M${azFine(q.az).map((g,k)=>{const t=(90-k)*Math.PI/180;return (F.cx+F.r(g)*Math.cos(t)).toFixed(1)+','+(F.cy-F.r(g)*Math.sin(t)).toFixed(1)}).join('L')}Z" fill="${i?'none':q.c+'22'}" stroke="${q.c}" stroke-width="2"/>`;});if(W)s+=topView(F,W,ser[0].az);s+='<g class="leg">';ser.forEach((q,i)=>{if(q.label)s+=`<text x="6" y="${18+i*20}" style="fill:${q.c};font-weight:600;font-size:14px">${esc(q.label)}</text>`;});s+='</g>';svg.innerHTML=s+'<g class="cur"></g>';svg._st={half:false,ser,F};if(svg._ang!=null)cursor(svg,svg._ang);}
 function sketch(svg,W,big){
   const w=svg.clientWidth||300,h=+svg.getAttribute('height')||110;
   /* oblique view: depth (y) goes up and to the right, so loops and radials show their shape */
@@ -620,7 +624,7 @@ function renderGround(id,s,q){
   $('gNote').innerHTML=(isV?'Pick the ground above, under Set it up your way. Radials cut the first kind of loss; only better soil or salt water cuts the second. ':`This model uses ${gName(cur)}. It's horizontal, so the ground type moves its gain by much less than for a vertical. `)+`The ground loss is NEC-2's total over real (Sommerfeld) ground. The two causes above can't be separated reliably in the model, so only the total is shown. Read <a href="${CB+RD.gnds[1]}" target="_blank" rel="noopener">Cebik on types of ground</a> and <a href="${CB+RD.gp4[1]}" target="_blank" rel="noopener">down-to-earth verticals</a>.`;
 }
 /* hover and wheel readout on the polar charts */
-function valAt(st,q,a){if(st.half){return a<=90?q.A[Math.round(a/2)]:q.B[Math.round((180-a)/2)];}return q.az[Math.round(a/10)%36];}
+function valAt(st,q,a){if(st.half){return a<=90?q.A[Math.round(a/2)]:q.B[Math.round((180-a)/2)];}const n=q.az.length;return q.az[Math.round(a*n/360)%n];}
 function cursor(svg,a){
   const st=svg._st;if(!st)return;const F=st.F,g=svg.querySelector('g.cur');if(!g)return;svg._ang=a;
   const t=st.half?a*Math.PI/180:(90-a)*Math.PI/180,x=F.cx+F.R*Math.cos(t),y=F.cy-F.R*Math.sin(t);
@@ -634,7 +638,7 @@ function cursor(svg,a){
   g.innerHTML=h;
 }
 function angleFrom(svg,e){const st=svg._st,b=svg.getBoundingClientRect(),dx=e.clientX-b.left-st.F.cx,dy=st.F.cy-(e.clientY-b.top);
-  if(st.half){let a=Math.atan2(Math.max(dy,0),dx)*180/Math.PI;return Math.round(a/2)*2;}let a=(Math.atan2(dx,dy)*180/Math.PI+360)%360;return Math.round(a/10)*10%360;}
+  if(st.half){let a=Math.atan2(Math.max(dy,0),dx)*180/Math.PI;return Math.round(a/2)*2;}let a=(Math.atan2(dx,dy)*180/Math.PI+360)%360;return Math.round(a/5)*5%360;}
 document.querySelectorAll('svg.chart').forEach(svg=>{
   if(svg.id==='aSketch')return;svg.style.touchAction='pan-y';svg.setAttribute('tabindex','0');
   svg.addEventListener('pointermove',e=>{if(svg._st)cursor(svg,angleFrom(svg,e))});

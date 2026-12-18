@@ -58,8 +58,8 @@ def analyse(wires, f, ex, gnd=GND):
                 mm=[round(loop.gmax_el(ps, 15), 1), round(float(gs), 1), int(round(els)), round(1 - cond, 3)],
                 elA=cut(ph15), elB=cut(ph15 + 180),
                 elM=[round(max(float(p[np.isclose(p[:, 0], 90 - e), 4].max()), -30), 1) for e in range(0, 92, 2)],   # best over every azimuth at each elevation
-                az=[round(max(gg, -30), 1) for t, ph, _, _, gg in p.tolist() if t == 74 and ph % 10 == 0],
-                azE={str(e): [round(max(gg, -30), 1) for t, ph, _, _, gg in p.tolist() if t == 90 - e and ph % 10 == 0]
+                az=[round(max(gg, -30), 1) for t, ph, _, _, gg in p.tolist() if t == 74 and ph % 5 == 0],
+                azE={str(e): [round(max(gg, -30), 1) for t, ph, _, _, gg in p.tolist() if t == 90 - e and ph % 5 == 0]
                      for e in sorted({2, 4, 6, 10, 14, 16, 20, 2 * int(round(float(el) / 2))})})
 
 # ---------------- geometries ----------------
