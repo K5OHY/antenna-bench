@@ -137,7 +137,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
     <div class="chips" id="aBands" style="margin-top:18px"></div>
     <div class="grid2">
       <div class="box"><h3>Elevation pattern</h3><p class="small" id="aLeg" style="margin:0 0 6px"></p><svg class="chart" id="aEl" height="290"></svg><p class="small mute">A slice through the antenna's strongest direction (front on the right), in net dBi after all losses. The peak and "your chosen angle" figures use the best gain over every direction, which can be a little higher than this slice. Hover, tap or scroll on a chart to read any angle.</p></div>
-      <div class="box"><h3 id="aAzT">Azimuth</h3><div class="chips" style="margin:0 0 6px"><button data-azm="dx" id="azDx">At your chosen angle</button><button data-azm="peak" id="azPk">At the peak angle</button></div><svg class="chart" id="aAz" height="290"></svg><p class="small mute">The copper sketch is the antenna seen from above, turned the same way as the pattern (a dot is a vertical whip). The dashed line runs through its strongest direction: the elevation chart is a slice along that line, with the front on its right.</p></div>
+      <div class="box"><h3 id="aAzT">Azimuth</h3><div class="chips" style="margin:0 0 6px"><button data-azm="dx" id="azDx">At your chosen angle</button><button data-azm="peak" id="azPk">At the peak angle</button><label class="small mute" style="align-self:center">Chosen angle <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option></select></label></div><svg class="chart" id="aAz" height="290"></svg><p class="small mute">The copper sketch is the antenna seen from above, turned the same way as the pattern (a dot is a vertical whip). The dashed line runs through its strongest direction: the elevation chart is a slice along that line, with the front on its right.</p></div>
     </div>
   </div></div>
 
@@ -169,6 +169,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
   <div class="band alt"><div class="wrap">
     <h2 id="hTitle"></h2>
     <p class="mute" id="hSub"></p>
+    <div class="chips" style="margin:0 0 8px"><label class="small mute" style="align-self:center">Compare at <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option></select></label></div>
     <div class="tbl"><table id="heat"></table></div>
   </div></div>
 
