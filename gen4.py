@@ -62,6 +62,34 @@ def analyse(wires, f, ex, gnd=GND):
                 azE={str(e): [round(max(gg, -30), 1) for t, ph, _, _, gg in p.tolist() if t == 90 - e and ph % 5 == 0]
                      for e in sorted({2, 4, 6, 10, 14, 16, 20, 2 * int(round(float(el) / 2))})})
 
+# the reflection-only run is unreliable for radials close to the soil even when it looks consistent: take the split from the raised setups
+REFSPLIT = {'vertical': ('base', lambda v: float(v) >= 8), 'rybakov': ('mount', lambda v: v == 'raised')}
+def split_ground(out):
+    """Split NEC's Sommerfeld ground loss into reflection (far field) and near the antenna.
+    far = power the reflection-coefficient (GN 0) run loses = 1 - cond - hemiS. That run is only valid when it is
+    physically consistent (hemi <= hemiS <= 1 - cond); wires near the soil break it. There we keep the share of
+    launched power lost on reflection, rho = far / (hemi + far), from the closest valid setup of the same design,
+    band and ground (it depends on the pattern and soil, not on the radials), and apply it to this setup's hemi."""
+    for did, d in out.items():
+        names = sorted(o['k'] for o in d['opts']); gi = names.index('gnd') if 'gnd' in names else None
+        ents = [(k.split('|'), b, r) for k, g in d['geos'].items() for b, r in g['b'].items()]
+        rr = REFSPLIT.get(did); ri = names.index(rr[0]) if rr else None
+        def ok(kp, r): return (r['hemi'] - 0.02 <= r['hemiS'] <= 1 - r['cond'] + 0.02 and not r.get('mmBorrowed')
+                               and (rr is None or rr[1](kp[ri])))
+        for kp, b, r in ents:
+            tot = max(0.0, 1 - r['hemi'] - r['cond'])
+            if ok(kp, r): far = 1 - r['cond'] - r['hemiS']
+            else:
+                c = [(sum(a != x for a, x in zip(kp, kq)), kq, rq) for kq, bq, rq in ents
+                     if bq == b and ok(kq, rq) and (gi is None or kq[gi] == kp[gi])]
+                if not c: r['far'] = None; continue
+                def rho_of(rq):
+                    fq = max(0.0, 1 - rq['cond'] - rq['hemiS']); return fq / (rq['hemi'] + fq) if rq['hemi'] + fq > 0 else 0
+                # radial designs: one share per band and soil (mean of the raised setups) so more radials always means less near loss
+                rho = float(np.mean([rho_of(t[2]) for t in c])) if rr else rho_of(min(c, key=lambda t: t[0])[2])
+                far = rho * r['hemi'] / (1 - rho) if rho < 1 else tot
+            r['far'] = round(min(max(far, 0.0), tot), 3)
+
 # ---------------- geometries ----------------
 def doublet(L, apex, shape):
     leg = L / 2 * FT; hc = apex * FT
@@ -346,6 +374,7 @@ ONLY = os.environ.get('ONLY')
 OUTF = os.path.join(HERE, 'classic.json')
 OUT = json.load(open(OUTF)) if ONLY else {}
 def save():   # atomic: write a temp file, then rename over the old one
+    split_ground(OUT)
     tmp = OUTF + '.tmp'; json.dump(OUT, open(tmp, 'w'), separators=(',', ':')); os.replace(tmp, OUTF)
 for d in DESIGNS:
     if ONLY and d['id'] not in ONLY.split(','): continue
