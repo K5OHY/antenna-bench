@@ -56,6 +56,7 @@ pre{background:#0a1210;border:1px solid var(--line);border-radius:10px;padding:1
 .dl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 a.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:10px;background:var(--cu);color:#1a0d05;font-weight:600;text-decoration:none}
 .vs td:first-child{white-space:normal}
+.rec{margin-top:16px;border-left:3px solid var(--cu2);padding:8px 0 8px 14px}.rec .k{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#a3b1aa}.rec a{display:block;font-weight:600;margin:2px 0 4px}.rec p{margin:0;font-size:15px}
 .reads{columns:2 340px;column-gap:32px;padding-left:0;list-style:none}
 .reads li{break-inside:avoid;margin:0 0 16px}.reads b{display:block;font-weight:600;margin-bottom:2px}
 .vids a{display:block;margin:4px 0}
@@ -102,7 +103,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
     <div class="chips"><select id="cA" aria-label="First design"></select><span class="mute" style="align-self:center">vs</span><select id="cB" aria-label="Second design"></select><select id="cBand" aria-label="Band"></select><label class="small mute" style="align-self:center">Compare at <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option></select></label><select id="cH" aria-label="Height for both"><option value="20">Up at 20 ft</option><option value="30" selected>Up at 30 ft</option><option value="40">Up at 40 ft</option><option value="mine">Each as I set it</option></select></div>
     <p id="cSum" style="font-size:18px"></p>
     <div class="grid2">
-      <div class="box"><h3>Elevation, best direction</h3><svg class="chart" id="cEl" height="290"></svg></div>
+      <div class="box"><h3>Elevation, slice through each one's strongest direction</h3><svg class="chart" id="cEl" height="290"></svg><p class="small mute">Each antenna is sliced along its own best direction. The headline numbers use the best gain over every direction.</p></div>
       <div class="box"><h3 id="cAzT">Azimuth</h3><svg class="chart" id="cAz" height="290"></svg></div>
     </div>
     <p class="small mute" id="cNote"></p>
@@ -117,6 +118,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
         <h1 id="aName"></h1>
         <p id="aBlurb" class="mute"></p>
         <div class="tiles" id="aTiles"></div>
+        <div class="rec" id="aRec"></div>
       </div>
       <div class="box"><svg class="chart" id="aSketch" height="280" role="img" aria-label="Side view of the antenna"></svg><p class="small mute" id="aGeo" style="margin:6px 0 0"></p></div>
     </div>
@@ -126,6 +128,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
     <h2>Set it up your way</h2>
     <div class="ctl" id="aOpts"></div>
     <div class="chips" id="aPre" style="margin:14px 0 0"></div>
+    <div class="chips" id="aMatch" style="margin:10px 0 0"></div>
     <div class="ctl" style="margin-top:14px">
       <div><label for="fLine">Feed line</label><select id="fLine" style="width:100%"></select></div>
       <div><label for="fLen">Feed line length: <b id="fLenV"></b> ft</label><input type="range" id="fLen" min="10" max="150" step="1"></div>
@@ -133,7 +136,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
     </div>
     <div class="chips" id="aBands" style="margin-top:18px"></div>
     <div class="grid2">
-      <div class="box"><h3>Elevation pattern</h3><p class="small" id="aLeg" style="margin:0 0 6px"></p><svg class="chart" id="aEl" height="290"></svg><p class="small mute">Net dBi in the best direction, after all losses. Hover, tap or scroll on a chart to read the gain at any angle.</p></div>
+      <div class="box"><h3>Elevation pattern</h3><p class="small" id="aLeg" style="margin:0 0 6px"></p><svg class="chart" id="aEl" height="290"></svg><p class="small mute">A slice through the antenna's strongest direction (front on the right), in net dBi after all losses. The peak and "your chosen angle" figures use the best gain over every direction, which can be a little higher than this slice. Hover, tap or scroll on a chart to read any angle.</p></div>
       <div class="box"><h3 id="aAzT">Azimuth</h3><div class="chips" style="margin:0 0 6px"><button data-azm="dx" id="azDx">At your chosen angle</button><button data-azm="peak" id="azPk">At the peak angle</button></div><svg class="chart" id="aAz" height="290"></svg><p class="small mute">The copper sketch is the antenna seen from above, turned the same way as the pattern (a dot is a vertical whip). The dashed line runs through its strongest direction: the elevation chart is a slice along that line, with the front on its right.</p></div>
     </div>
   </div></div>
@@ -181,12 +184,10 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
       <pre id="fPre"></pre>
     </div>
     <div>
-      <h2 id="wvTitle">Watch and read</h2>
+      <h2 id="wvTitle">Resources</h2>
+      <h3>Watch</h3>
       <div class="vids" id="aVids"></div>
-      <h3 style="margin-top:18px">From L.B. Cebik, W4RNL</h3>
-      <div class="vids" id="aReads"></div>
-      <h3 style="margin-top:18px" id="aPAh">Design docs and designers</h3>
-      <div class="vids" id="aPA"></div>
+      <div id="aRefs"></div>
     </div>
   </div></div>
 </section>
@@ -194,7 +195,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 <section id="v-reading" class="view">
   <div class="band"><div class="wrap">
     <h1>Reading list</h1>
-    <p class="mute" style="font-size:18px">L.B. Cebik, W4RNL, modeled nearly every wire antenna there is and wrote up what he found. His site is kept online by volunteers. These are the articles that go with the designs here.</p>
+    <p class="mute" style="font-size:18px">Plans, theory and field reports for every design here: the designers' own documents (KJ6ER), measurements (N6LF), L.B. Cebik W4RNL's modeling studies, ARRL how-tos and builders' write-ups. Each antenna page starts with the one to read first.</p>
     <ul class="reads" id="readList"></ul>
     <p class="small mute">Browse everything by topic in the <a href="https://antenna2.github.io/cebik/content/topics.html" target="_blank" rel="noopener">Cebik topic index</a>.</p>
   </div></div>
@@ -246,6 +247,84 @@ const RD={
  gp4:['Modeling Perspective on Ground Planes Part 4: Down to Earth Verticals','gp/gp4.html'],vdgp:['Vertical Dipoles and Ground Planes: What Antenna Modeling Reports','gp/vdgp.html'],ir:['The Insulated Radial Question','gp/ir.html'],gnds:['Differentiating Among Many Types of Grounds','gup/gup27.html'],
  hloop:['Horizontal Wire Loops: How Big? How High? What Shape?','wire/horloop.html'],hl:['All-Band Use of Horizontal-Plane Loops','wire/hl.html'],
  hs:['Half-Square on 2 Meters Part 1: A Bi-Directional Vertical Antenna','vhf/hs.html'],bc:['The 40-Meter Bobtail Curtain as an All-Band Wire Antenna','scv/bc40ab.html']};
+/* resources per antenna: rec = one primary read with why it matters; then Build it / Understand it / Field experience. Watch = META.vids */
+const CU=p=>CB+p,PAU=p=>'https://portable-antennas.com/'+p,N6='https://antennasbyn6lf.com/ARRL_articles/';
+const LNK={
+ abd:['Cebik: 10 Frequently Asked Questions about the All-Band Doublet',CU('wire/abd.html')],
+ edu6:['Cebik: Introducing the "All-Band" Doublet',CU('edu/edu6.html')],
+ d44:["Cebik: The 44' Doublet as a 40-10 Meter Antenna",CU('gup/gup34.html')],
+ d102:["Cebik: A 102' Center-Fed Multi-Band Dipole Data Compendium",CU('gup/gup6.html')],
+ d135:["Cebik: A 135' Center-Fed Multi-Band Dipole Data Compendium",CU('gup/gup5.html')],
+ hpar:['Cebik: Handling Parallel Feedlines',CU('gup/gup31.html')],
+ par:['Cebik: When and Which Parallel Feedline to Use',CU('gup/gup32.html')],
+ along:['Cebik: What Happens Along a Length of Feedline',CU('gup/gup13.html')],
+ swr:['Cebik: SWR, Feedlines, and Reactance, Part 1: Dipole Samples',CU('trans/x.html')],
+ vang:['Cebik: Multi-Band Inverted-V',CU('wire/vang.html')],
+ arrlDip:['ARRL: Single Band Dipoles','https://www.arrl.org/single-band-dipoles'],
+ resHW:['Cebik: The Resonant Half-Wavelength Center-Fed Antenna',CU('gup/gup2.html')],
+ high:['Cebik: How High Is My Antenna?',CU('wire/high.html')],
+ ivp:['Cebik: A Collection of Inverted-Vee Patterns',CU('gup/gup30.html')],
+ cut:['Cebik: Cutting Formulas',CU('wire/cut.html')],
+ aa5tb:['AA5TB: The End Fed Half Wave Antenna','https://aa5tb.com/efha.html'],
+ aa5tbc:['AA5TB: QRP End Fed Half Wave Coupler (build)','https://aa5tb.com/coupler.html'],
+ invl:['Cebik: A 1/2 Wavelength Inverted-L Multi-Band Antenna Data Compendium',CU('gup/gup25.html')],
+ cp:['Cebik: Counterpoises, Capacity Hats, and Suspected Feedline Radiation',CU('gp/cp-th.html')],
+ n6lf1:['N6LF: Ground Systems, Part 1 (QEX 2009)',N6+'QEX%20Jan-Feb%202009%20ground%20systems%20part%201.pdf'],
+ n6lf2:['N6LF: Ground Systems, Part 2: radials on and in the ground, measured (QEX 2009)',N6+'QEX%20Jan-Feb%202009%20Ground%20systems%20part-2.pdf'],
+ n6lf6:['N6LF: Ground Systems, Part 6: verticals on 30 to 15 m (QEX 2009)',N6+'QEX%20Nov-Dec%202009%20ground%20systems%20part-6.pdf'],
+ gp4:['Cebik: Ground Planes, Part 4: Down to Earth Verticals',CU('gp/gp4.html')],
+ vdgp:['Cebik: Vertical Dipoles and Ground Planes',CU('gp/vdgp.html')],
+ gnds:['Cebik: Differentiating Among Many Types of Grounds',CU('gup/gup27.html')],
+ ir:['Cebik: The Insulated Radial Question',CU('gp/ir.html')],
+ hloop:['Cebik: Horizontal Wire Loops: How Big? How High? What Shape?',CU('wire/horloop.html')],
+ hl:['Cebik: All-Band Use of Horizontal-Plane Loops',CU('wire/hl.html')],
+ n6hs:['N6LF: Using the Half-Square Antenna for Low-Band DXing',N6+'Antenna%20compendium%20V5%201996%20Low-band%20halfsquare%20array.pdf'],
+ scv4:['Cebik: SCVs Part 4: The Open-Ended Cousins (half-squares)',CU('scv/scv4.html')],
+ hs:['Cebik: Half-Square on 2 Meters, Part 1',CU('vhf/hs.html')],
+ ka1:['K8DDB: A 20 Meter Half Square for QRP Portable','https://www.qsl.net/ka1ddb/20meterhalfsquare.html'],
+ ldk:['SOTABEAMS: Linked Dipole Kit instructions (PDF)','https://sotabeams.co.uk/content/LDK%20Instructions.pdf'],
+ sbld:['SOTABEAMS: What is a linked dipole?','https://sotabeams.co.uk/linked-dipoles'],
+ arrlRW:['ARRL: Random Wires','https://www.arrl.org/random-wires'],
+ unun9:['LX2SM: Building a 9:1 unun on an FT240-43 core','https://www.qsl.net/l/lx2sm/html/unun_9-1.html'],
+ scv2:['Cebik: SCVs Part 2: The Delta Branch',CU('scv/scv2.html')],
+ vdelt:['Cebik: All-Band Use of Vertical-Plane Deltas',CU('scv/vdelt.html')],
+ va40:['Cebik: Screening 40-Meter Vertical Arrays',CU('wire/40va.html')],
+ g0kya:['G0KYA: The Rybakov 806 Vertical','https://g0kya.blogspot.com/2009/02/rybakov-vertical.html'],
+ ve5rev:['VE5REV: Rybakov build, with WSPR tests of counterpoises','https://jrschultz.github.io/VE5REV/posts/Rybakov'],
+ beam:['Cebik: What Can We Expect from a 2-Element Beam? (series)',CU('yagi/beam.html')],
+ beam2:['Cebik: The Full-Size 2-Element Yagi',CU('yagi/beam2.html')],
+ kjPer:['KJ6ER: PERformer quarter-wave vertical plans (PDF)','https://bit.ly/KJ6ERPERformer'],
+ kjQst:['QST, September 2025: the PERformer article','https://drive.google.com/file/d/1f92KK3ltct3s_QUKYpH5Wnw2wfPhyQpq/view'],
+ kjArr:['KJ6ER: PERformer parasitic array, September 2025 newsletter','https://bit.ly/KJ6ERNewsletter2509'],
+ kjPh:['KJ6ER: PERformer phased array, October 2025 newsletter','https://bit.ly/KJ6ERNewsletter2510'],
+ kjCh:['KJ6ER: Challenger plans (PDF)','https://bit.ly/KJ6ERChallenger'],
+ kjChA:['KJ6ER: Challenger parasitic array, December 2025 newsletter','https://bit.ly/KJ6ERNewsletter2512'],
+ kjMa:['KJ6ER: Marauder plans (PDF)','https://bit.ly/KJ6ERMarauder'],
+ kjMa2:['KJ6ER: Marauder new revision, August 2026 newsletter','https://bit.ly/KJ6ERNewsletter2608'],
+ kj:['KJ6ER antennas home page','https://kj6er.net/'],
+ paDb:['Doublet designer on portable-antennas.com (NEC-4.2)',PAU('doublet.php')],
+ paLd:['Linked-dipole designer on portable-antennas.com (NEC-4.2)',PAU('linkd.php')],
+ paLd1:['Linked-dipole designer on portable-antennas.com: set it for one band to design a plain dipole',PAU('linkd.php')],
+ paEf:['EFHW designer on portable-antennas.com (NEC-4.2)',PAU('efhw.php')],
+ paV:['Vertical designer on portable-antennas.com (NEC-4.2)',PAU('vert.php')],
+ paLp:['Horizontal loop designer on portable-antennas.com (NEC-4.2)',PAU('horizloop.php')],
+ paHs:['Half-square designer on portable-antennas.com (NEC-4.2)',PAU('halfsqr.php')]};
+const REF={
+ doublet:{rec:['abd','The quickest answers to the doublet questions everyone asks: which length, which feed line, and why a tuner is part of the antenna.'],build:['hpar','paDb'],und:['abd','edu6','d44','d102','d135','par','vang'],field:[]},
+ dipole:{rec:['arrlDip','How to cut, hang and trim a resonant dipole, the antenna every other one here is measured against.'],build:['arrlDip','cut','paLd1'],und:['resHW','high','ivp','swr'],field:[]},
+ efhw:{rec:['aa5tb','Why a half-wave can be fed at its high-impedance end, and what really completes the circuit without radials.'],build:['aa5tbc','paEf'],und:['aa5tb','invl','cp'],field:[]},
+ vertical:{rec:['n6lf2','Real measurements of how many radials you need, on and above the ground. This page\'s on-ground radial model is calibrated to them.'],build:['kjPer','kjQst','paV'],und:['gp4','vdgp','gnds','ir'],field:['n6lf1','n6lf2','n6lf6']},
+ loop:{rec:['hloop','How size, height and shape change a horizontal loop\'s pattern, band by band.'],build:['paLp'],und:['hloop','hl','par'],field:[]},
+ halfsquare:{rec:['n6hs','Why a half-square beats a low dipole at DX angles, and how feed point and height choices change it.'],build:['paHs'],und:['n6hs','scv4','hs'],field:['ka1']},
+ linked:{rec:['ldk','A complete portable linked dipole build, from balun to link insulators.'],build:['ldk','paLd'],und:['sbld','resHW','cut'],field:[]},
+ efrw:{rec:['arrlRW','What a random wire needs to work: a tuner at the feed point, a counterpoise, and care with RF in the shack.'],build:['unun9'],und:['arrlRW','cp','along'],field:[]},
+ delta:{rec:['scv2','Cebik\'s survey of vertical delta loops: feed points, shapes and what each does to the pattern.'],build:['cut'],und:['scv2','vdelt','gnds'],field:[]},
+ array:{rec:['va40','How 2- and 3-element vertical arrays compare when modeled side by side over the same ground.'],build:['kjArr','kjPh','kj'],und:['va40','gp4'],field:[]},
+ rybakov:{rec:['ve5rev','A portable Rybakov build with WSPR tests of which counterpoise actually helps.'],build:['ve5rev'],und:['g0kya','gp4','gnds'],field:['ve5rev']},
+ challenger:{rec:['kjCh','The designer\'s own plans, with dimensions for every band.'],build:['kjCh','kjChA','kj'],und:['vdgp','gp4'],field:[]},
+ marauder:{rec:['kjMa','The designer\'s own plans, with the per-band dimensions this model is built from.'],build:['kjMa','kjMa2','kj'],und:['beam','beam2'],field:[]}};
+const REFX={feed:['Feed lines and SWR',['hpar','par','along','swr']]};
+
 const LEN=(w,i)=>Math.hypot(w[i][3]-w[i][0],w[i][4]-w[i][1],w[i][5]-w[i][2])/0.3048;
 const META={
  doublet:{name:'Doublet',short:'One wire, window line and a tuner for every band from 40 to 10 m.',sup:'1 mast, 2 tie-offs',feed:{line:'ll450',len:54,bal:'1:1'},bals:['1:1','4:1'],
@@ -351,7 +430,7 @@ function system(id,s,b){
   const g=geo(id,s.o),r=g&&g.b[b];if(!r)return null;
   const T=LINES[s.f.line],B=BAL[s.f.bal]||BAL['1:1'],eb=10**(-B.db/10),L=s.f.len*0.3048;let Z=C(r.Z[0],r.Z[1]),el;
   /* resonant designs are trimmed in the field to about 1:1, so feed them as matched; keep the modeled mismatch for the record */
-  const res=RES[id]&&RES[id].includes(b),raw=res?swr(div(C(r.Z[0],r.Z[1]),C(B.r))):null;if(res)Z=C(B.r*T.z0,0);
+  const res=RES[id]&&RES[id].includes(b)&&!s.f.asm,raw=res?swr(div(C(r.Z[0],r.Z[1]),C(B.r))):null;if(res)Z=C(B.r*T.z0,0);
   if(T.bal){const q=line(Z,BF[b],L,T);el=q.eff;Z=div(q.Z,C(B.r));}
   else{Z=div(Z,C(B.r));const q=line(Z,BF[b],L,T);el=q.eff;Z=q.Z;}
   const sw=swr(Z),et=!res&&sw>1.5?ltuner(Z):1;if(et==null)return null;const fe=et*eb*el,sh=dB(fe);
@@ -456,6 +535,7 @@ function renderAnt(){
   $('aTiles').innerHTML=[[fmt(q.gmax),'dBi peak, '+bname(S.abnd)],[q.to+'°','takeoff angle'],[(-dB(q.rad)).toFixed(1)+' dB','lost before the sky'],[`${Math.round(q.r.Z[0])}<small style="font-size:20px"> ${q.r.Z[1]<0?'−':'+'} j${Math.abs(Math.round(q.r.Z[1]))}</small>`,'Ω at the feed point'],[q.tuner?'1.0:1':q.res?'≈1:1':q.swr.toFixed(1)+':1',q.tuner?`SWR at the radio after the tuner; the tuner sees ${q.swr>99?'99+':q.swr.toFixed(1)}:1`:q.res?`SWR as built and trimmed, no tuner (bare model: ${q.raw.toFixed(1)}:1)`:'SWR at the radio, no tuner needed']].map(([a,b])=>`<div class="tile"><b>${a}</b><span>${b}</span></div>`).join('');
   const gw=(g.wb&&g.wb[S.abnd])||g.w;sketch($('aSketch'),gw,true);$('aGeo').textContent=m.geo(s.o,gw)+(g.info&&g.info.ends!==undefined&&s.o.shape!=='flat'?`, ends at ${g.info.ends} ft.`:'.');
   const ae=document.activeElement;if(!(ae&&ae.dataset&&ae.dataset.sl))$('aOpts').innerHTML=D[id].opts.map(o=>o.vals.length>6?`<div><label>${esc(o.label)}: <b id="slv-${o.k}">${esc(optLabel(o,s.o[o.k]))}</b></label><input type="range" min="0" max="${o.vals.length-1}" step="1" value="${o.vals.indexOf(s.o[o.k])}" data-sl="${o.k}" aria-label="${esc(o.label)}"><div class="small mute" style="display:flex;justify-content:space-between"><span>${esc(optLabel(o,o.vals[0]))}</span><span>${esc(optLabel(o,o.vals[o.vals.length-1]))}</span></div></div>`:`<div><label>${esc(o.label)}</label><div class="chips" style="margin:0">${o.vals.map(v=>`<button class="${v===s.o[o.k]?'on':''}" data-ok="${o.k}" data-ov="${v}">${esc(optLabel(o,v))}</button>`).join('')}</div></div>`).join('');
+  $('aMatch').innerHTML=RES[id]&&RES[id].includes(S.abnd)?`<span class="mute small" style="align-self:center">Match:</span><button class="${s.f.asm?'':'on'}" data-asm="0">Trimmed to about 1:1, as built</button><button class="${s.f.asm?'on':''}" data-asm="1">As modeled, untrimmed (tuner if over 1.5:1)</button>`:'';
   const pr=PRESETS[id];$('aPre').innerHTML=pr?'<span class="mute small" style="align-self:center">Feed it with:</span>'+pr.map((p,i)=>`<button class="${p[1].line===s.f.line&&p[1].bal===s.f.bal?'on':''}" data-pre="${i}">${esc(p[0])}</button>`).join(''):'';
   $('gBand').style.display=HORIZ.has(id)?'none':'';
   $('fLine').innerHTML=Object.entries(LINES).map(([k,t])=>`<option value="${k}" ${k===s.f.line?'selected':''}>${t.n}</option>`).join('');
@@ -487,8 +567,9 @@ function renderAnt(){
   $('fPre').textContent=S.show==='maa'?F.maa:F.nec;$('showMaa').className=S.show==='maa'?'on':'';$('showNec').className=S.show==='nec'?'on':'';$('fMsg').textContent='';
   shareLink(F.maa).then(u=>{$('fSW').href=u});
   $('wvTitle').textContent=`${m.name} videos on the channel`;$('aVids').innerHTML=m.vids.length?m.vids.map(v=>`<a href="${vurl(v)}" target="_blank" rel="noopener">${esc(v.t)}</a>`).join(''):'<span class="mute">No video on this one yet.</span>';
-  $('aPA').innerHTML=(PA[id]?`<a href="https://portable-antennas.com/${PA[id]}" target="_blank" rel="noopener">${esc(META[id].name)} designer on portable-antennas.com (NEC-4.2, in your browser)</a>`:'')+(DOCS[id]||[]).map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join('');$('aPAh').style.display=$('aPA').innerHTML?'':'none';
-  $('aReads').innerHTML=m.reads.map(k=>`<a href="${CB+RD[k][1]}" target="_blank" rel="noopener">${esc(RD[k][0])}</a>`).join('');
+  const RF=REF[id]||{},lk=k=>`<a href="${LNK[k][1]}" target="_blank" rel="noopener">${esc(LNK[k][0])}</a>`;
+  $('aRec').innerHTML=RF.rec?`<div class="k">Recommended reading</div>${lk(RF.rec[0])}<p class="mute">${esc(RF.rec[1])}</p>`:'';
+  $('aRefs').innerHTML=[['Build it',RF.build],['Understand it',RF.und],['Field experience',RF.field]].filter(x=>x[1]&&x[1].length).map(([h,ks])=>`<h3 style="margin-top:18px">${h}</h3><div class="vids">${ks.map(lk).join('')}</div>`).join('');
 }
 function files(id,s,g){
   const f=BF[S.abnd],T=LINES[s.f.line],B=BAL[s.f.bal],nm=`K5OHY ${META[id].name} - `+D[id].opts.map(o=>optLabel(o,s.o[o.k])).join(', ');
@@ -516,8 +597,8 @@ async function saveFile(kind){
   S.show=kind;renderAnt();try{await navigator.clipboard.writeText(data);$('fMsg').textContent=`Saving isn't available here, so the text was copied. Paste it into ${name}.`}catch(e){$('fMsg').textContent=`Copy the text below into a file named ${name}.`}
 }
 function renderReading(){
-  const li=(t,ks)=>`<li><b>${esc(t)}</b>${ks.map(k=>`<a style="display:block" href="${CB+RD[k][1]}" target="_blank" rel="noopener">${esc(RD[k][0])}</a>`).join('')}</li>`;
-  $('readList').innerHTML=IDS.map(id=>li(META[id].name,META[id].reads)).join('')+li('Feed lines and SWR',['par','along','swr']);
+  const li=(t,ks)=>`<li><b>${esc(t)}</b>${[...new Set(ks)].map(k=>`<a style="display:block" href="${LNK[k][1]}" target="_blank" rel="noopener">${esc(LNK[k][0])}</a>`).join('')}</li>`;
+  $('readList').innerHTML=IDS.map(id=>{const F=REF[id]||{};return li(META[id].name,[F.rec&&F.rec[0],...(F.build||[]),...(F.und||[]),...(F.field||[])].filter(Boolean));}).join('')+li(REFX.feed[0],REFX.feed[1]);
 }
 
 
@@ -536,7 +617,7 @@ function renderGround(id,s,q){
     if(isV){const z=system(id,{o:Object.assign({},s.o,{gnd:k}),f:s.f},b);x=z?`<td class="n">${fmt(z.gA)} dBi</td><td class="n">${((z.gnear+z.gfar)*100).toFixed(0)}%</td>`:'<td></td><td></td>';}
     const on=cur[0]===er;return `<tr style="${on?'color:#f2a978;font-weight:600':''}"><td>${n} <span class="mute small">${d}</span></td><td class="n">${er}</td><td class="n">${ms} mS/m</td><td class="n">${pba(er,ms,f).toFixed(1)}°</td>${x}</tr>`;}).join('');
   $('gTbl').innerHTML=head+'<tbody>'+rows+'</tbody>';
-  $('gNote').innerHTML=(isV?'Pick the ground above, under Set it up your way. Radials fix the first loss; only a better spot fixes the second. ':`This model uses ${gName(cur)}. It's horizontal, so the ground type moves its gain by much less than for a vertical. `)+`The split comes from two NEC runs: real Sommerfeld ground, and a reflection-only ground that leaves out the soil near the antenna. Read <a href="${CB+RD.gnds[1]}" target="_blank" rel="noopener">Cebik on types of ground</a> and <a href="${CB+RD.gp4[1]}" target="_blank" rel="noopener">down-to-earth verticals</a>.`;
+  $('gNote').innerHTML=(isV?'Pick the ground above, under Set it up your way. Radials cut the first kind of loss; only better soil or salt water cuts the second. ':`This model uses ${gName(cur)}. It's horizontal, so the ground type moves its gain by much less than for a vertical. `)+`The ground loss is NEC-2's total over real (Sommerfeld) ground. The two causes above can't be separated reliably in the model, so only the total is shown. Read <a href="${CB+RD.gnds[1]}" target="_blank" rel="noopener">Cebik on types of ground</a> and <a href="${CB+RD.gp4[1]}" target="_blank" rel="noopener">down-to-earth verticals</a>.`;
 }
 /* hover and wheel readout on the polar charts */
 function valAt(st,q,a){if(st.half){return a<=90?q.A[Math.round(a/2)]:q.B[Math.round((180-a)/2)];}return q.az[Math.round(a/10)%36];}
@@ -579,6 +660,7 @@ const setF=(k,v)=>{const s=setup(S.ant);s.f[k]=v;SET[S.ant]=s;save();renderAnt()
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,td[data-hv],th[data-k]');if(!t)return;const d=t.dataset;
   if(d.b){S.band=d.b;renderHero();}
+  else if(d.asm!=null){setF('asm',+d.asm);}
   else if(d.hp){const i=S.hero.indexOf(d.hp);if(i>=0){if(S.hero.length>1)S.hero.splice(i,1);}else{S.hero.push(d.hp);if(S.hero.length>5)S.hero.shift();}renderHero();}
   else if(d.tb){S.tband=d.tb;renderTable();}
   else if(d.k){S.dir=S.sort===d.k?-S.dir:(d.k==='name'||d.k==='sup'?1:-1);S.sort=d.k;renderTable();}
