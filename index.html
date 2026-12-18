@@ -655,7 +655,8 @@ function route(keep){
   else if(h==='start-here'){$('v-start-here').classList.add('on');if(!keep)scrollTo(0,0);}
   else{$('v-home').classList.add('on');renderHero();renderCards();renderTable();renderCompare();if(h==='compare'&&!keep)$('compare').scrollIntoView();}
 }
-function setO(k,v){const s=setup(S.ant);s.o[k]=v;SET[S.ant]=s;save();renderAnt();}
+function setO(k,v){const s=setup(S.ant);s.o[k]=v;if(S.ant==='efrw'&&k==='len'&&v>=71)s.o.shape='invl';   /* long random wires go up as an inverted L */
+  SET[S.ant]=s;save();renderAnt();}
 const setF=(k,v)=>{const s=setup(S.ant);s.f[k]=v;SET[S.ant]=s;save();renderAnt();};
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,td[data-hv],th[data-k]');if(!t)return;const d=t.dataset;

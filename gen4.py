@@ -304,7 +304,7 @@ def dipole_band(o, band):
 DESIGNS = []
 def design(id, **kw): DESIGNS.append(dict(id=id, **kw))
 
-design('doublet', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], extra80=True,
+design('doublet', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], extra80=88,
        opts=[('len', 'Length', [44, 66, 88, 93, 102, 135], 'ft', 66), ('apex', 'Center height', [15, 20, 25, 30, 35, 40, 45, 50, 55, 60], 'ft', 40), ('shape', 'Shape', ['invv', 'flat'], '', 'invv')],
        build=lambda o: doublet(o['len'], o['apex'], o['shape']))
 design('dipole', bands=ALLB, perband=True, opts=[('h', 'Center height', [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 100], 'ft', 40), ('shape', 'Shape', ['invv', 'flat'], '', 'invv')],
@@ -320,7 +320,7 @@ design('halfsquare', bands=['20m'], opts=[('top', 'Top wire height', [20, 25, 30
 
 design('linked', bands=ALLB, perband=True, opts=[('apex', 'Center height', [15, 20, 25, 30, 35, 40, 45, 50], 'ft', 40), ('shape', 'Shape', ['invv', 'flat'], '', 'invv')],
        build=lambda o: (None, (1, 1), {}), bandbuild=linked_band)
-design('efrw', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], opts=[('len', 'Wire length', [29, 35.5, 41, 53, 58, 71], 'ft', 35.5), ('shape', 'Shape', ['invl', 'sloper'], '', 'sloper'), ('top', 'High end', [15, 20, 25, 30, 35, 40], 'ft', 40)],
+design('efrw', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], extra80=71, opts=[('len', 'Wire length', [29, 35.5, 41, 53, 58, 71, 107], 'ft', 35.5), ('shape', 'Shape', ['invl', 'sloper'], '', 'sloper'), ('top', 'High end', [15, 20, 25, 30, 35, 40], 'ft', 40)],
        build=lambda o: efrw(o['len'], o['shape'], o['top']))
 design('delta', bands=['20m'], opts=[('feed', 'Feed point', ['apex', 'corner', 'bottom'], '', 'apex'), ('bottom', 'Bottom wire height', [3, 5, 8, 10, 15, 20], 'ft', 15), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (lambda r: (r[0], r[1], dict(r[2], gnd=o['gnd'])))(delta_trim(o['bottom'], o['feed'])))
@@ -349,7 +349,7 @@ for d in DESIGNS:
     geos = {}
     def one(o):
         w, ex, info = d['build'](o)
-        bands = list(d['bands']) + (['80m'] if d.get('extra80') and o['len'] >= 88 else [])
+        bands = (['80m'] if d.get('extra80') and o['len'] >= d['extra80'] else []) + list(d['bands'])   # extra80 = shortest length that gets 80 m
         gk = info.pop('gnd', 'avg'); gp = GROUNDS[gk]; info['gnd'] = [gp[0], gp[1] * 1000]
         pack = lambda w: [[round(v, 3) for v in a + b] + [r, n] for a, b, r, n in w]
         if d.get('perband'):
