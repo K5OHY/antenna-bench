@@ -339,9 +339,9 @@ const META={
  vertical:{name:'Quarter-wave vertical',short:'A quarter-wave whip over radials, trimmed for any band from 40 to 10 m, raised or on the ground.',sup:'1 tripod or stake',feed:{line:'rg8x',len:25,bal:'1:1 choke'},bals:['1:1 choke'],
   vids:[YT('Rjgcs5Z56as','Quarter-Wave Vertical Antenna Explained: Theory, Setup & How to Add Gain'),YT('pHmapk7EF-A','What Makes a Good Portable Vertical Antenna? 4 Verticals Compared'),YT('R1ZzjqHnc4E','Dipole vs Vertical for DX: Why Ground Matters')],reads:['gp4','vdgp','ir','gnds'],
   geo:(o,w)=>{const L=i=>w&&w[i]?(Math.hypot(w[i][3]-w[i][0],w[i][4]-w[i][1],w[i][5]-w[i][2])/0.3048).toFixed(1):'?',wh=w?(+L(1)+1.64).toFixed(1):'?';return (o.base?`${wh} ft whip trimmed to resonance, base at ${o.base} ft, ${o.nrad} radials of ${L(2)} ft sloping down to stakes`:`${wh} ft whip trimmed to resonance, on the ground, ${o.nrad} radials of ${L(2)} ft lying on the soil`)+`, over ${gName(GNDS.filter(x=>x[0]===o.gnd).map(x=>[x[3]])[0])}`+(o.base?'':'. NEC-2 can\'t model wires on or in the soil, so these radials sit 6 mm up: the height at which NEC-2 matches N6LF\'s field measurements of radials lying on the ground (QEX 2009, 40 m: 4, 8, 16, 32 radials measured 90, 52, 41, 38 Ω; this model gives 96, 57, 44, 40 Ω)')}},
- loop:{name:'40 m horizontal loop',short:'A 140 ft square of wire that works 40 to 10 m with a tuner.',sup:'4 supports',feed:{line:'ll450',len:50,bal:'1:1'},bals:['1:1','4:1'],
+ loop:{name:'Horizontal loop',short:'A full-wave flat loop: 140 ft of wire for 40 to 10 m, or 280 ft to add 80 m. Square or triangle, fed with ladder line and a tuner.',sup:'3 or 4 supports',feed:{line:'ll450',len:50,bal:'1:1'},bals:['1:1','4:1'],
   vids:[YT('x22FmEHIVPw','Horizontal Full-Wave Loop Antennas: Why I Built a 40m Loop'),YT('21W7lu5dmKo','Portable 40m Loop: Turning My Doublet Into a Horizontal Loop')],reads:['hloop','hl'],
-  geo:o=>`35 ft per side at ${o.h} ft, fed at the middle of one side`},
+  geo:o=>`${o.size} ft ${o.shape}, ${(o.size/(o.shape==='square'?4:3)).toFixed(1)} ft per side at ${o.h} ft, fed at the middle of one side`},
  halfsquare:{name:'20 m half-square',short:'Two vertical quarter-waves joined by a half-wave top wire: low-angle gain broadside.',sup:'2 masts',feed:{line:'rg8x',len:25,bal:'1:1 choke'},bals:['1:1 choke'],
   vids:[YT('4k77IYFNVjs','Half-Square Antenna: 3.6dBi and Low Takeoff Angle')],reads:['hs','bc'],
   geo:(o,w)=>{const L=i=>w?(Math.hypot(w[i][3]-w[i][0],w[i][4]-w[i][1],w[i][5]-w[i][2])/0.3048):0;return w?`${(L(0)+L(1)).toFixed(1)} ft verticals, ${L(2).toFixed(1)} ft top wire at ${o.top} ft, trimmed to resonance, fed at one top corner`:`Half-square, top wire at ${o.top} ft`}},
@@ -372,7 +372,7 @@ const LINES={ll600:{n:'600 Ω open-wire line',z0:600,vf:0.95,k1:0.118,k2:0,bal:t
 const BAL={'1:1':{r:1,db:0.1},'4:1':{r:4,db:0.3},'1:1 choke':{r:1,db:0.05},'49:1':{r:49,db:0.7},'9:1':{r:9,db:0.5},'2:1':{r:2,db:0.15},'hairpin':{r:0.44,db:0.1}};
 const BF={'80m':3.6,'60m':5.35,'40m':7.15,'30m':10.12,'20m':14.15,'17m':18.1,'15m':21.2,'12m':24.94,'10m':28.4};
 const BORDER=['80m','60m','40m','30m','20m','17m','15m','12m','10m'];
-const SHAPE={invv:'Inverted V',flat:'Flat',sloper:'Sloper',invl:'Inverted L',apex:'¼ wave down from apex',ground:'On the ground',raised:'Raised 3.5 ft',corner:'Bottom corner',bottom:'Bottom center',poor:'Poor',avg:'Average',good:'Good',salt:'Salt water'};
+const SHAPE={invv:'Inverted V',flat:'Flat',sloper:'Sloper',invl:'Inverted L',apex:'¼ wave down from apex',ground:'On the ground',raised:'Raised 3.5 ft',corner:'Bottom corner',bottom:'Bottom center',square:'Square (4 supports)',triangle:'Triangle (3 supports)',poor:'Poor',avg:'Average',good:'Good',salt:'Salt water'};
 const GNDS=[['poor','Poor','sand, rock, dry ground',5,1],['avg','Average','typical yards and fields',13,5],['good','Good','rich farmland, wet soil',20,30],['salt','Salt water','on the beach or a boat',81,5000]];
 const gName=g=>{const e=g&&GNDS.find(x=>x[3]===g[0]);return !e?'average ground':e[0]==='salt'?'salt water':e[1].toLowerCase()+' ground';};
 const IDS=Object.keys(META);
@@ -524,7 +524,7 @@ function renderCompare(){
 /* ---------- design page ---------- */
 const lcol=n=>/reflection/i.test(n)?'#c4a27a':/ground/i.test(n)?'#8a6b4e':/tuner/i.test(n)?'#f0d36a':/wire/i.test(n)?'#c9b8ff':/balun|transformer|choke/i.test(n)?'#ef6b5b':'#9b7fd1';
 const LAM={0.25:'¼ λ',0.375:'⅜ λ',0.5:'½ λ',0.625:'⅝ λ',0.75:'¾ λ',1:'1 λ'};
-const optLabel=(q,v,ft=true)=>q.k==='h'&&S.ant==='dipole'&&ft?`${v} ft (${(v*BF[S.abnd]/983.6).toFixed(2)} λ on ${bname(S.abnd)})`:q.k==='base'?(v===0?'On the ground':`Raised ${v} ft`):SHAPE[v]||(v+(q.unit?' '+q.unit:'')+(q.k==='len'&&v===93?' (ZS6BKW)':''));
+const optLabel=(q,v,ft=true)=>q.k==='size'?`${v} ft (${v>=280?'80':'40'} m loop)`:q.k==='h'&&S.ant==='dipole'&&ft?`${v} ft (${(v*BF[S.abnd]/983.6).toFixed(2)} λ on ${bname(S.abnd)})`:q.k==='base'?(v===0?'On the ground':`Raised ${v} ft`):SHAPE[v]||(v+(q.unit?' '+q.unit:'')+(q.k==='len'&&v===93?' (ZS6BKW)':''));
 function save(){}
 function renderAnt(){
   const id=S.ant,m=META[id],s=setup(id),g=geo(id,s.o);

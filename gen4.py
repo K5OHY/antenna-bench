@@ -136,9 +136,14 @@ def vtrim(base, nrad, f):
 def vertical_band(o, band):
     f = BANDF[band]; return vbuild(o['base'], o['nrad'], f, leg=vtrim(o['base'], o['nrad'], f))
 
-def loop40(h):
-    s = 35 * FT; z = h * FT; c = [(0, 0, z), (s, 0, z), (s, s, z), (0, s, z)]
-    w = [W((s / 2 - G / 2, 0, z), (s / 2 + G / 2, 0, z), n=1), W((s / 2 + G / 2, 0, z), c[1]), W(c[1], c[2]), W(c[2], c[3]), W(c[3], c[0]), W(c[0], (s / 2 - G / 2, 0, z))]
+def loop40(h, size=140, shape='square'):
+    # flat loop, 'size' ft of wire, fed at the middle of one side; square on 4 supports or equilateral triangle on 3
+    z = h * FT; n = 4 if shape == 'square' else 3; s = size / n * FT
+    if n == 4: c = [(0, 0, z), (s, 0, z), (s, s, z), (0, s, z)]
+    else: c = [(0, 0, z), (s, 0, z), (s / 2, s * np.sqrt(3) / 2, z)]
+    w = [W((s / 2 - G / 2, 0, z), (s / 2 + G / 2, 0, z), n=1), W((s / 2 + G / 2, 0, z), c[1])]
+    w += [W(c[i], c[(i + 1) % n]) for i in range(1, n)]
+    w.append(W(c[0], (s / 2 - G / 2, 0, z)))
     return w, (1, 1), {}
 
 def halfsquare(top, k=1.0):
@@ -313,8 +318,8 @@ design('efhw', bands=['40m', '20m', '17m', '15m', '12m', '10m'], opts=[('top', '
        build=lambda o: efhw_trim(o['top'], o['shape']))
 design('vertical', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('base', 'Mount', [0, 1, 4, 8], 'ft', 8), ('nrad', 'Radials', [2, 4, 8, 16, 32], '', 4), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=vertical_band)
-design('loop', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], opts=[('h', 'Height', [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60], 'ft', 40)],
-       build=lambda o: loop40(o['h']))
+design('loop', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], extra80=280, extra80k='size', opts=[('size', 'Loop size', [140, 280], 'ft of wire', 140), ('shape', 'Shape', ['square', 'triangle'], '', 'square'), ('h', 'Height', [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60], 'ft', 40)],
+       build=lambda o: loop40(o['h'], o['size'], o['shape']))
 design('halfsquare', bands=['20m'], opts=[('top', 'Top wire height', [20, 25, 30, 35, 40, 45, 50], 'ft', 40)],
        build=lambda o: halfsquare_trim(o['top']))
 
@@ -349,7 +354,7 @@ for d in DESIGNS:
     geos = {}
     def one(o):
         w, ex, info = d['build'](o)
-        bands = (['80m'] if d.get('extra80') and o['len'] >= d['extra80'] else []) + list(d['bands'])   # extra80 = shortest length that gets 80 m
+        bands = (['80m'] if d.get('extra80') and o[d.get('extra80k', 'len')] >= d['extra80'] else []) + list(d['bands'])   # extra80 = shortest length that gets 80 m
         gk = info.pop('gnd', 'avg'); gp = GROUNDS[gk]; info['gnd'] = [gp[0], gp[1] * 1000]
         pack = lambda w: [[round(v, 3) for v in a + b] + [r, n] for a, b, r, n in w]
         if d.get('perband'):
