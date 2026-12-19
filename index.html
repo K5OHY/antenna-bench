@@ -52,6 +52,7 @@ th[data-k]{cursor:pointer}
 .watts .row{display:grid;grid-template-columns:160px minmax(0,1fr) 64px;gap:10px;align-items:center;margin:6px 0}
 .watts .bar{height:18px;border-radius:5px;background:var(--panel2);overflow:hidden}.watts .bar i{display:block;height:100%}
 .stackbar{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:8px 0 14px}.stackbar i{display:block;height:100%}
+.ftxt summary{cursor:pointer;color:var(--mute);font-size:14px;margin-top:14px}.ftxt summary:hover{color:#f2a978}
 pre{background:#0a1210;border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto;font-size:13px;max-height:260px}
 .dl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 a.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:10px;background:var(--cu);color:#1a0d05;font-weight:600;text-decoration:none}
@@ -181,8 +182,9 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
         <a class="btn" id="fSW" href="https://www.sommerwire.com/" target="_blank" rel="noopener">Open in Sommerwire</a>
         <button id="fMaa">Save .maa</button><button id="fNec">Save .nec</button><button id="fCopy">Copy</button><span class="small mute" id="fMsg"></span>
       </div>
-      <div class="chips"><button id="showMaa" class="on">Show .maa</button><button id="showNec">Show .nec</button></div>
-      <pre id="fPre"></pre>
+      <details class="ftxt"><summary>Show the file text</summary>
+      <div class="chips" style="margin-top:10px"><button id="showMaa" class="on">.maa</button><button id="showNec">.nec</button></div>
+      <pre id="fPre"></pre></details>
     </div>
     <div>
       <h2 id="wvTitle">Resources</h2>
