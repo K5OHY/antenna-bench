@@ -140,6 +140,23 @@ def efhw_trim(top, shape):
         if best is None or worst < best[0]: best = (worst, Lft)
     return efhw(top, shape, float(best[1]))
 
+def efhwv(fh, Lft, cp=3):
+    # vertical end-fed half-wave for 20-10 m: wire straight up a pole from the feed point, 10 ft counterpoise / coax stub sloping away
+    L = Lft * FT; feed = fh * FT
+    w = [W((-G, 0, feed), (0, 0, feed), R18, n=1), W((0, 0, feed), (0, 0, feed + L), R18),
+         W((-G, 0, feed), (-G - np.sqrt(max((cp * FT) ** 2 - max(feed - 0.15, 0) ** 2, 0.01)), 0, min(feed, 0.15)), R18)]
+    return w, (1, 1), dict(wire=Lft)
+
+def efhwv_trim(fh):
+    best = None
+    # a 20 m half-wave is a half-wave multiple on 10 m only (15 m is 3/4 wave), so cut it for 20 and 10 m
+    for Lft in np.arange(31, 35.01, 0.125):
+        w, ex, _ = efhwv(fh, Lft); worst = 0
+        for f in (14.15, 28.4):
+            z = run(deck(w, f, ex, rp=False))['Z'] / 49; g = abs((z - 50) / (z + 50)); worst = max(worst, (1 + g) / (1 - g))
+        if best is None or worst < best[0]: best = (worst, Lft)
+    w, ex, info = efhwv(fh, float(best[1])); info['worst'] = round(best[0], 2); return w, ex, info
+
 VTRIM = {}
 def vbuild(base, nrad, f, leg=None):
     # quarter-wave for the band; raised radials slope from the base to stakes 6 in up (portable style);
@@ -344,6 +361,8 @@ design('dipole', bands=ALLB, perband=True, opts=[('h', 'Center height', [10, 15,
        build=lambda o: (None, (1, 1), {}), bandbuild=dipole_band)
 design('efhw', bands=['40m', '20m', '17m', '15m', '12m', '10m'], opts=[('top', 'High end', [15, 20, 25, 30, 35, 40, 45, 50], 'ft', 40), ('shape', 'Shape', ['invl', 'sloper', 'invv'], '', 'invl')],
        build=lambda o: efhw_trim(o['top'], o['shape']))
+design('efhwv', bands=['20m', '17m', '15m', '12m', '10m'], opts=[('fh', 'Feed point height', [1, 3, 5], 'ft', 1), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
+       build=lambda o: (lambda r: (r[0], r[1], dict(r[2], gnd=o['gnd'])))(efhwv_trim(o['fh'])))
 design('vertical', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('base', 'Mount', [0, 1, 4, 8], 'ft', 8), ('nrad', 'Radials', [2, 4, 8, 16, 32], '', 4), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=vertical_band)
 design('loop', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], extra80=280, extra80k='size', opts=[('size', 'Loop size', [140, 280], 'ft of wire', 140), ('shape', 'Shape', ['square', 'triangle'], '', 'square'), ('h', 'Height', [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60], 'ft', 40)],
