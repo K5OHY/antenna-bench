@@ -581,7 +581,7 @@ function renderCompare(fresh){
   const desc=(id,s)=>`${META[id].name}: ${m2(id,s)}, ${s.f.len} ft of ${LINES[s.f.line].n}`;
   $('cNote').textContent='Net gain after feed line, balun and tuner losses. '+desc(a,sa)+'. '+desc(c,sb)+'.';
   {const top=$('cEl').getBoundingClientRect().top-document.querySelector('#compare h2').getBoundingClientRect().top,ch=String(Math.round(Math.max(220,Math.min(360,innerHeight-64-top-30))));$('cEl').setAttribute('height',ch);$('cAz').setAttribute('height',ch);}
-  drawEl($('cEl'),[{A:A.elA,B:A.elB,c:COL[0],label:`${META[a].name} ${fmt(pk(A))}`},{A:B.elA,B:B.elB,c:COL[1],label:`${META[c].name} ${fmt(pk(B))}`}]);$('cAzT').textContent=S.azm==='peak'?`Azimuth at each one's peak angle (${A.to}° and ${B.to}°)`:`Azimuth at ${S.ang}° (your chosen angle)`;drawAz($('cAz'),[{az:A.az,c:COL[0],label:META[a].name},{az:B.az,c:COL[1],label:META[c].name}]);
+  drawEl($('cEl'),[{A:A.elA,B:A.elB,c:COL[0],label:`${META[a].name} ${fmt(pk(A))}`},{A:B.elA,B:B.elB,c:COL[1],label:`${META[c].name} ${fmt(pk(B))}`}]);$('cAzT').textContent=`Azimuth at ${S.ang}°, both antennas`;const azS=x=>{const sh=x.elA[0]-x.r.elA[0];return azCut(x.r,S.ang).map(v=>v+sh);};drawAz($('cAz'),[{az:azS(A),c:COL[0],label:META[a].name},{az:azS(B),c:COL[1],label:META[c].name}]);
 }
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.cs)return;const st=CS[t.dataset.cs].s,[g,k]=t.dataset.k.split('.'),id=CS[t.dataset.cs].id;
   if(g==='o'){const q=D[id].opts.find(x=>x.k===k);st.o[k]=q.vals.find(v=>String(v)===t.value);}else st.f[k]=k==='len'?+t.value:t.value;
