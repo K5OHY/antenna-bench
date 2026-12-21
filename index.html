@@ -106,7 +106,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 
   <div class="band"><div class="wrap">
     <h2>Side by side on <span id="tblBandName">20 m</span></h2>
-    <div class="chips"><span id="tblBands" class="chips" style="margin:0"></span><label class="small mute" style="align-self:center">Compare at <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option></select></label></div>
+    <div class="chips"><span id="tblBands" class="chips" style="margin:0"></span><label class="small mute" style="align-self:center">Compare at <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option><option value="25">25°</option><option value="30">30°</option></select></label></div>
     <div class="tbl"><table id="tbl"><thead><tr>
       <th data-k="name">Design</th><th class="n" data-k="gmax">Peak</th><th class="n" data-k="gA">At <span class="angT">5</span>°</th><th class="n" data-k="to">Takeoff</th><th class="n" data-k="loss">Lost before the sky</th><th class="n" data-k="swr">SWR at radio</th><th data-k="sup">Supports</th></tr></thead><tbody></tbody></table></div>
     <p class="small mute">Net dBi in the best direction over average ground (εr 13, 5 mS/m), at each design's default build (30 ft) or the one you last picked on its page.</p>
@@ -114,7 +114,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 
   <div class="band alt" id="compare"><div class="wrap">
     <h2>Compare two</h2>
-    <div class="chips"><select id="cA" aria-label="First design"></select><span class="mute" style="align-self:center">vs</span><select id="cB" aria-label="Second design"></select><select id="cBand" aria-label="Band"></select><label class="small mute" style="align-self:center">Compare at <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option></select></label><select id="cH" aria-label="Height for both"><option value="20">Up at 20 ft</option><option value="30" selected>Up at 30 ft</option><option value="40">Up at 40 ft</option><option value="mine">Each as I set it on its page</option><option value="custom">Custom (set below)</option></select><button id="cLink" type="button">Copy link</button><input id="cLinkTxt" readonly aria-label="Link to this comparison" style="display:none;flex:1 1 260px;font-size:13px"></div>
+    <div class="chips"><select id="cA" aria-label="First design"></select><span class="mute" style="align-self:center">vs</span><select id="cB" aria-label="Second design"></select><select id="cBand" aria-label="Band"></select><label class="small mute" style="align-self:center">Compare at <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option><option value="25">25°</option><option value="30">30°</option></select></label><select id="cH" aria-label="Height for both"><option value="20">Up at 20 ft</option><option value="30" selected>Up at 30 ft</option><option value="40">Up at 40 ft</option><option value="mine">Each as I set it on its page</option><option value="custom">Custom (set below)</option></select><button id="cLink" type="button">Copy link</button><input id="cLinkTxt" readonly aria-label="Link to this comparison" style="display:none;flex:1 1 260px;font-size:13px"></div>
     <div class="grid2 cset"><div class="box" id="cOptA"></div><div class="box" id="cOptB"></div></div>
     <div id="cSum"></div>
     <div class="grid2">
@@ -152,7 +152,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
     <div class="chips" id="aBands" style="margin-top:18px"></div>
     <div class="grid2">
       <div class="box"><h3>Elevation pattern</h3><p class="small" id="aLeg" style="margin:0 0 6px"></p><svg class="chart" id="aEl" height="290"></svg><p class="small mute">A slice through the antenna's strongest direction (front on the right), in net dBi after all losses. The peak and "your chosen angle" figures use the best gain over every direction, which can be a little higher than this slice. Hover, tap or scroll on a chart to read any angle.</p></div>
-      <div class="box"><h3 id="aAzT">Azimuth</h3><div class="chips" style="margin:0 0 6px"><button data-azm="dx" id="azDx">At your chosen angle</button><button data-azm="peak" id="azPk">At the peak angle</button><label class="small mute" style="align-self:center">Chosen angle <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option></select></label></div><svg class="chart" id="aAz" height="290"></svg><p class="small mute">The copper sketch is the antenna seen from above, turned the same way as the pattern (a dot is a vertical whip). The dashed line runs through its strongest direction: the elevation chart is a slice along that line, with the front on its right.</p></div>
+      <div class="box"><h3 id="aAzT">Azimuth</h3><div class="chips" style="margin:0 0 6px"><button data-azm="dx" id="azDx">At your chosen angle</button><button data-azm="peak" id="azPk">At the peak angle</button><label class="small mute" style="align-self:center">Chosen angle <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option><option value="25">25°</option><option value="30">30°</option></select></label></div><svg class="chart" id="aAz" height="290"></svg><p class="small mute">The copper sketch is the antenna seen from above, turned the same way as the pattern (a dot is a vertical whip). The dashed line runs through its strongest direction: the elevation chart is a slice along that line, with the front on its right.</p></div>
     </div>
   </div></div>
 
@@ -184,7 +184,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
   <div class="band alt"><div class="wrap">
     <h2 id="hTitle"></h2>
     <p class="mute" id="hSub"></p>
-    <div class="chips" style="margin:0 0 8px"><label class="small mute" style="align-self:center">Compare at <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option></select></label></div>
+    <div class="chips" style="margin:0 0 8px"><label class="small mute" style="align-self:center">Compare at <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option><option value="25">25°</option><option value="30">30°</option></select></label></div>
     <div class="tbl"><table id="heat"></table></div>
   </div></div>
 
@@ -597,7 +597,7 @@ function applyCmpLink(q){const p=new URLSearchParams(q),a=p.get('a'),c=p.get('b'
   const mk=(sd,id)=>{const st=dflt(id);D[id].opts.forEach(q=>{const v=p.get(sd+'.o.'+q.k);if(v==null)return;const m=q.vals.find(x=>String(x)===v);if(m!==undefined)st.o[q.k]=m;});
     const ln=p.get(sd+'.f.line');if(ln&&LINES[ln])st.f.line=ln;const bl=p.get(sd+'.f.bal');if(bl&&META[id].bals.includes(bl))st.f.bal=bl;const le=+p.get(sd+'.f.len');if(le>0&&le<=300)st.f.len=le;return {id,s:st};};
   CS.A=mk('A',a);CS.B=mk('B',c);
-  const an=+p.get('ang');if([3,5,10,15,20].includes(an)){S.ang=an;syncAng();}
+  const an=+p.get('ang');if([3,5,10,15,20,25,30].includes(an)){S.ang=an;syncAng();}
   const b=p.get('band');if(b&&BORDER.includes(b))$('cBand').innerHTML=`<option value="${b}" selected>${bname(b)}</option>`;}
 $('cLink').addEventListener('click',()=>{const u=cmpLink(),t=$('cLinkTxt');t.value=u;t.style.display='';t.select();
   const ok=()=>{t.style.display='none';$('cLink').textContent='Link copied';setTimeout(()=>$('cLink').textContent='Copy link',2000);};

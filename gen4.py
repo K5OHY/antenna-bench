@@ -427,3 +427,4 @@ for d in DESIGNS:
     print(d['id'], len(geos), {b: (r['Z'], r['gmax'], r['to']) for b, r in g0['b'].items()}, flush=True)
 save()
 print('bytes', len(json.dumps(OUT, separators=(',', ':'))))
+# after a rebuild, run: python3 add_az.py classic.json  (adds azimuth cuts at 25 and 30 deg elevation for the 25/30 deg pickers)
