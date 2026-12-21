@@ -52,6 +52,7 @@ th[data-k]{cursor:pointer}
 .watts .row{display:grid;grid-template-columns:160px minmax(0,1fr) 64px;gap:10px;align-items:center;margin:6px 0}
 .watts .bar{height:18px;border-radius:5px;background:var(--panel2);overflow:hidden}.watts .bar i{display:block;height:100%}
 .stackbar{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:8px 0 14px}.stackbar i{display:block;height:100%}
+.cset{margin:10px 0 14px}.cset .box{padding:12px 16px}.cset h4{margin:0 0 8px;font:600 17px Barlow}.cset label{display:inline-flex;flex-direction:column;gap:3px;margin:0 14px 8px 0;font-size:13px;color:var(--mute)}.cset select,.cset input{font-size:14px}
 .ftxt summary{cursor:pointer;color:var(--mute);font-size:14px;margin-top:14px}.ftxt summary:hover{color:#f2a978}
 pre{background:#0a1210;border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto;font-size:13px;max-height:260px}
 .dl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -101,7 +102,8 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 
   <div class="band alt" id="compare"><div class="wrap">
     <h2>Compare two</h2>
-    <div class="chips"><select id="cA" aria-label="First design"></select><span class="mute" style="align-self:center">vs</span><select id="cB" aria-label="Second design"></select><select id="cBand" aria-label="Band"></select><label class="small mute" style="align-self:center">Compare at <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option></select></label><select id="cH" aria-label="Height for both"><option value="20">Up at 20 ft</option><option value="30" selected>Up at 30 ft</option><option value="40">Up at 40 ft</option><option value="mine">Each as I set it</option></select></div>
+    <div class="chips"><select id="cA" aria-label="First design"></select><span class="mute" style="align-self:center">vs</span><select id="cB" aria-label="Second design"></select><select id="cBand" aria-label="Band"></select><label class="small mute" style="align-self:center">Compare at <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option></select></label><select id="cH" aria-label="Height for both"><option value="20">Up at 20 ft</option><option value="30" selected>Up at 30 ft</option><option value="40">Up at 40 ft</option><option value="mine">Each as I set it on its page</option><option value="custom">Custom (set below)</option></select></div>
+    <div class="grid2 cset"><div class="box" id="cOptA"></div><div class="box" id="cOptB"></div></div>
     <p id="cSum" style="font-size:18px"></p>
     <div class="grid2">
       <div class="box"><h3>Elevation, slice through each one's strongest direction</h3><svg class="chart" id="cEl" height="290"></svg><p class="small mute">Each antenna is sliced along its own best direction. The headline numbers use the best gain over every direction.</p></div>
@@ -542,19 +544,34 @@ function renderTable(){
   rows.sort((a,c)=>(a[S.sort]>c[S.sort]?1:-1)*S.dir);
   document.querySelector('#tbl tbody').innerHTML=rows.map(r=>`<tr><td><a href="#${r.id}">${esc(r.name)}</a></td><td class="n">${fmt(r.gmax)}</td><td class="n">${fmt(r.gA)}</td><td class="n">${r.to}°</td><td class="n">${r.loss.toFixed(1)} dB</td><td class="n">${r.res?'≈1:1 <span class="mute small">trimmed, no tuner</span>':r.swr>1.5?`1.0:1 <span class="mute small">via tuner (${r.swr>99?'99+':r.swr.toFixed(1)}:1 into it)</span>`:r.swr.toFixed(1)+':1'}</td><td>${esc(r.sup)}</td></tr>`).join('');
 }
-function renderCompare(){
-  const a=$('cA').value,c=$('cB').value,hv=$('cH').value,sa=cmpSetup(a,hv),sb=cmpSetup(c,hv);
+const CS={A:null,B:null};
+function cmpCtl(side,id,st){
+  const el=$('cOpt'+side),m=META[id],sel=(k,opts,v)=>`<select data-cs="${side}" data-k="${k}">${opts.map(([val,t])=>`<option value="${esc(String(val))}" ${String(val)===String(v)?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
+  el.innerHTML=`<h4 style="color:${COL[side==='A'?0:1]}">${esc(m.name)}</h4>`+D[id].opts.map(q=>`<label>${esc(q.label)}${sel('o.'+q.k,q.vals.map(v=>[v,optLabel(q,v,false)]),st.o[q.k])}</label>`).join('')
+   +`<label>Feed line${sel('f.line',Object.entries(LINES).map(([k,v])=>[k,v.n]),st.f.line)}</label>`
+   +(m.bals.length>1?`<label>Balun${sel('f.bal',m.bals.map(b=>[b,b]),st.f.bal)}</label>`:'')
+   +`<label>Feed line length${sel('f.len',[10,15,20,25,30,33,40,45,50,60,75,100].concat([st.f.len]).filter((v,i,a)=>a.indexOf(v)===i).sort((x,y)=>x-y).map(v=>[v,v+' ft']),st.f.len)}</label>`;
+}
+function renderCompare(fresh){
+  const a=$('cA').value,c=$('cB').value,hv=$('cH').value;
+  if(fresh===true||!CS.A||CS.A.id!==a||CS.B.id!==c){
+    if(hv==='custom'){if(!CS.A||CS.A.id!==a)CS.A={id:a,s:dflt(a)};if(!CS.B||CS.B.id!==c)CS.B={id:c,s:dflt(c)};}
+    else{CS.A={id:a,s:cmpSetup(a,hv)};CS.B={id:c,s:cmpSetup(c,hv)};}}
+  const sa=CS.A.s,sb=CS.B.s;
   const common=BORDER.filter(x=>system(a,sa,x)&&system(c,sb,x)),cur=$('cBand').value||'20m';
   $('cBand').innerHTML=common.map(x=>`<option ${x===cur?'selected':''} value="${x}">${bname(x)}</option>`).join('');
-  const b=$('cBand').value;if(!b){$('cSum').textContent='These two share no band yet.';return;}
-  if(hv!=='mine'){Object.assign(sa,cmpSetup(a,hv,b));Object.assign(sb,cmpSetup(c,hv,b));}
+  cmpCtl('A',a,sa);cmpCtl('B',c,sb);
+  const b=$('cBand').value;if(!b){$('cSum').textContent='These two share no band with these settings.';return;}
   const A=system(a,sa,b),B=system(c,sb,b),d=A.gA-B.gA,pk=x=>Math.max(...x.elA);
   $('cSum').innerHTML=`On ${bname(b)} at ${S.ang}° (your chosen angle), the <b style="color:${COL[0]}">${esc(META[a].name)}</b> is <b>${Math.abs(d).toFixed(1)} dB ${d>=0?'stronger':'weaker'}</b> than the <b style="color:${COL[1]}">${esc(META[c].name)}</b>${Math.abs(d)>=6?`, about ${Math.round(Math.abs(d)/6)} S-unit${Math.abs(d)>=9?'s':''}`:''}.`;
   $('cSum').innerHTML+=` At its best angle the ${esc(META[a].name)} peaks at <b>${fmt(pk(A))} dBi</b> (${A.to}°) and the ${esc(META[c].name)} at <b>${fmt(pk(B))} dBi</b> (${B.to}°).`;
   const desc=(id,s)=>`${META[id].name}: ${m2(id,s)}, ${s.f.len} ft of ${LINES[s.f.line].n}`;
-  $('cNote').textContent=(hv==='mine'?'Each design at the setup you last picked on its page. ':(()=>{const up=[a,c].filter(x=>HK[x]).map(x=>META[x].name),v=[a,c].filter(x=>!HK[x]).map(x=>META[x].name.toLowerCase());return (up.length?`${up.join(' and ')} at ${hv} ft. `:'')+(v.length?`The ${v.join(' and ')} stands on its usual mount, since a vertical's height is its whip, not a mast. `:'')+`Each uses its usual feed line type, cut to the same length, ${+hv+20} ft. `})())+desc(a,sa)+'. '+desc(c,sb)+'.';
+  $('cNote').textContent='Net gain after feed line, balun and tuner losses. '+desc(a,sa)+'. '+desc(c,sb)+'.';
   drawEl($('cEl'),[{A:A.elA,B:A.elB,c:COL[0],label:`${META[a].name} ${fmt(pk(A))}`},{A:B.elA,B:B.elB,c:COL[1],label:`${META[c].name} ${fmt(pk(B))}`}]);$('cAzT').textContent=S.azm==='peak'?`Azimuth at each one's peak angle (${A.to}° and ${B.to}°)`:`Azimuth at ${S.ang}° (your chosen angle)`;drawAz($('cAz'),[{az:A.az,c:COL[0],label:META[a].name},{az:B.az,c:COL[1],label:META[c].name}]);
 }
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.cs)return;const st=CS[t.dataset.cs].s,[g,k]=t.dataset.k.split('.'),id=CS[t.dataset.cs].id;
+  if(g==='o'){const q=D[id].opts.find(x=>x.k===k);st.o[k]=q.vals.find(v=>String(v)===t.value);}else st.f[k]=k==='len'?+t.value:t.value;
+  $('cH').value='custom';renderCompare(false);});
 
 /* ---------- design page ---------- */
 const lcol=n=>/reflection/i.test(n)?'#c4a27a':/ground/i.test(n)?'#8a6b4e':/tuner/i.test(n)?'#f0d36a':/wire/i.test(n)?'#c9b8ff':/balun|transformer|choke/i.test(n)?'#ef6b5b':'#9b7fd1';
@@ -723,7 +740,7 @@ document.addEventListener('change',e=>{if(!e.target.classList.contains('angSel')
 function syncAng(){document.querySelectorAll('.angSel').forEach(x=>x.value=S.ang);document.querySelectorAll('.angT').forEach(x=>x.textContent=S.ang);}
 $('aOpts').addEventListener('input',e=>{const k=e.target.dataset.sl;if(!k)return;const o=D[S.ant].opts.find(x=>x.k===k),v=o.vals[+e.target.value];$('slv-'+k).textContent=optLabel(o,v);setO(k,v);});
 $('fLen').addEventListener('input',e=>{$('fLenV').textContent=e.target.value;setF('len',+e.target.value)});
-['cA','cB','cBand','cH'].forEach(i=>$(i).addEventListener('change',renderCompare));
+['cA','cB','cH'].forEach(i=>$(i).addEventListener('change',()=>renderCompare(true)));$('cBand').addEventListener('change',()=>renderCompare(false));
 addEventListener('hashchange',()=>route());
 let lastW=0;const ro=new ResizeObserver(()=>{const w=document.body.clientWidth;if(D&&Math.abs(w-lastW)>20){lastW=w;route(true)}});
 function boot(){const L=$('loadMsg');if(L){L.style.display='';L.innerHTML='Loading the antenna models…';}
