@@ -679,7 +679,8 @@ function renderGround(id,s,q){
   $('gNote').innerHTML=(isV?'Pick the ground above, under Set it up your way. Radials cut the first kind of loss; only better soil or salt water cuts the second. ':`This model uses ${gName(cur)}. It's horizontal, so the ground type moves its gain by much less than for a vertical. `)+`The total comes from NEC-2 over real (Sommerfeld) ground; the split between the two parts is an estimate. Read <a href="${CB+RD.gnds[1]}" target="_blank" rel="noopener">Cebik on types of ground</a> and <a href="${CB+RD.gp4[1]}" target="_blank" rel="noopener">down-to-earth verticals</a>.`;
 }
 /* hover and wheel readout on the polar charts */
-function valAt(st,q,a){if(st.line)return q.M[Math.round(a/2)];if(st.half){return a<=90?q.A[Math.round(a/2)]:q.B[Math.round((180-a)/2)];}const n=q.az.length;return q.az[Math.round(a*n/360)%n];}
+function lerp2(A,a){if(!A)return null;const x=a/2,i=Math.floor(x),t=x-i,j=Math.min(i+1,A.length-1);return A[i]==null?null:A[j]==null?A[i]:A[i]+(A[j]-A[i])*t;}
+function valAt(st,q,a){if(st.line)return lerp2(q.M,a);if(st.half){return a<=90?lerp2(q.A,a):lerp2(q.B,180-a);}const n=q.az.length;return q.az[Math.round(a*n/360)%n];}
 function cursor(svg,a){
   const st=svg._st;if(!st)return;const F=st.F,g=svg.querySelector('g.cur');if(!g)return;svg._ang=a;
   if(st.line){a=Math.max(0,Math.min(90,a));svg._ang=a;let h=`<line x1="${F.X(a)}" x2="${F.X(a)}" y1="${F.y0}" y2="${F.y1}" stroke="#ece6d9" stroke-dasharray="4 4"/>`;const lines=[`Elevation ${a}°`];
@@ -698,15 +699,15 @@ function cursor(svg,a){
   lines.forEach((l,i)=>{h+=typeof l==='string'?`<text x="${bx+10}" y="${by+20+i*19}" style="fill:#ece6d9;font-weight:600">${esc(l)}</text>`:`<text x="${bx+10}" y="${by+20+i*19}" style="fill:${l[0]};font-weight:600">${esc(l[1])}</text>`;});
   g.innerHTML=h;
 }
-function angleFrom(svg,e){const st=svg._st,b=svg.getBoundingClientRect();if(st.line){const F=st.F;return Math.max(0,Math.min(90,Math.round((e.clientX-b.left-F.x0)/(F.x1-F.x0)*F.EM/2)*2));}const dx=e.clientX-b.left-st.F.cx,dy=st.F.cy-(e.clientY-b.top);
-  if(st.half){let a=Math.atan2(Math.max(dy,0),dx)*180/Math.PI;return Math.round(a/2)*2;}let a=(Math.atan2(dx,dy)*180/Math.PI+360)%360;return Math.round(a/5)*5%360;}
+function angleFrom(svg,e){const st=svg._st,b=svg.getBoundingClientRect();if(st.line){const F=st.F;return Math.max(0,Math.min(90,Math.round((e.clientX-b.left-F.x0)/(F.x1-F.x0)*F.EM)));}const dx=e.clientX-b.left-st.F.cx,dy=st.F.cy-(e.clientY-b.top);
+  if(st.half){let a=Math.atan2(Math.max(dy,0),dx)*180/Math.PI;return Math.round(a);}let a=(Math.atan2(dx,dy)*180/Math.PI+360)%360;return Math.round(a/5)*5%360;}
 document.querySelectorAll('svg.chart').forEach(svg=>{
   if(svg.id==='aSketch')return;svg.style.touchAction='pan-y';svg.setAttribute('tabindex','0');
   svg.addEventListener('pointermove',e=>{if(svg._st)cursor(svg,angleFrom(svg,e))});
   svg.addEventListener('pointerdown',e=>{if(svg._st)cursor(svg,angleFrom(svg,e))});
-  svg.addEventListener('wheel',e=>{if(!svg._st)return;e.preventDefault();const st=svg._st,step=st.half||st.line?2:10,max=st.half?180:360;let a=(svg._ang??(st.half||st.line?16:0))+(e.deltaY>0?step:-step);if(st.line){cursor(svg,Math.max(0,Math.min(90,a)));return;}
+  svg.addEventListener('wheel',e=>{if(!svg._st)return;e.preventDefault();const st=svg._st,step=st.half||st.line?1:10,max=st.half?180:360;let a=(svg._ang??(st.half||st.line?16:0))+(e.deltaY>0?step:-step);if(st.line){cursor(svg,Math.max(0,Math.min(90,a)));return;}
     a=st.half?Math.max(0,Math.min(180,a)):(a+360)%360;cursor(svg,a);},{passive:false});
-  svg.addEventListener('keydown',e=>{if(!svg._st)return;const st=svg._st,step=st.half||st.line?2:10;if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();let a=(svg._ang??(st.half||st.line?16:0))+((e.key==='ArrowLeft')===st.half?step:-step);if(st.line){cursor(svg,Math.max(0,Math.min(90,(svg._ang??16)+(e.key==='ArrowLeft'?-2:2))));return;}
+  svg.addEventListener('keydown',e=>{if(!svg._st)return;const st=svg._st,step=st.half||st.line?1:10;if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();let a=(svg._ang??(st.half||st.line?16:0))+((e.key==='ArrowLeft')===st.half?step:-step);if(st.line){cursor(svg,Math.max(0,Math.min(90,(svg._ang??16)+(e.key==='ArrowLeft'?-1:1))));return;}
     a=st.half?Math.max(0,Math.min(180,a)):(a+360)%360;cursor(svg,a);});
 });
 
