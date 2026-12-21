@@ -68,6 +68,11 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 .view{display:none}.view.on{display:block}
 @media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){table{font-size:13px}.watts .row{grid-template-columns:110px minmax(0,1fr) 56px}}
+.score{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;margin:14px 0}
+.sc{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:12px 16px;text-align:center}
+.scn{font-weight:600;font-size:17px}.scg{font-family:'Barlow Condensed',sans-serif;font-size:40px;font-weight:700;line-height:1.1}.scg small{font-size:18px;opacity:.7}
+.scp{font-size:14px;opacity:.7}.scd{text-align:center;min-width:120px}.scb{font-family:'Barlow Condensed',sans-serif;font-size:46px;font-weight:700;line-height:1}.scl{font-size:14px;opacity:.7;margin-top:4px}
+@media(max-width:640px){.score{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -104,7 +109,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
     <h2>Compare two</h2>
     <div class="chips"><select id="cA" aria-label="First design"></select><span class="mute" style="align-self:center">vs</span><select id="cB" aria-label="Second design"></select><select id="cBand" aria-label="Band"></select><label class="small mute" style="align-self:center">Compare at <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option></select></label><select id="cH" aria-label="Height for both"><option value="20">Up at 20 ft</option><option value="30" selected>Up at 30 ft</option><option value="40">Up at 40 ft</option><option value="mine">Each as I set it on its page</option><option value="custom">Custom (set below)</option></select></div>
     <div class="grid2 cset"><div class="box" id="cOptA"></div><div class="box" id="cOptB"></div></div>
-    <p id="cSum" style="font-size:18px"></p>
+    <div id="cSum"></div>
     <div class="grid2">
       <div class="box"><h3>Elevation, slice through each one's strongest direction</h3><svg class="chart" id="cEl" height="290"></svg><p class="small mute">Each antenna is sliced along its own best direction. The headline numbers use the best gain over every direction.</p></div>
       <div class="box"><h3 id="cAzT">Azimuth</h3><svg class="chart" id="cAz" height="290"></svg></div>
@@ -563,8 +568,9 @@ function renderCompare(fresh){
   cmpCtl('A',a,sa);cmpCtl('B',c,sb);
   const b=$('cBand').value;if(!b){$('cSum').textContent='These two share no band with these settings.';return;}
   const A=system(a,sa,b),B=system(c,sb,b),d=A.gA-B.gA,pk=x=>Math.max(...x.elA);
-  $('cSum').innerHTML=`On ${bname(b)} at ${S.ang}° (your chosen angle), the <b style="color:${COL[0]}">${esc(META[a].name)}</b> is <b>${Math.abs(d).toFixed(1)} dB ${d>=0?'stronger':'weaker'}</b> than the <b style="color:${COL[1]}">${esc(META[c].name)}</b>${Math.abs(d)>=6?`, about ${Math.round(Math.abs(d)/6)} S-unit${Math.abs(d)>=9?'s':''}`:''}.`;
-  $('cSum').innerHTML+=` At its best angle the ${esc(META[a].name)} peaks at <b>${fmt(pk(A))} dBi</b> (${A.to}°) and the ${esc(META[c].name)} at <b>${fmt(pk(B))} dBi</b> (${B.to}°).`;
+  const tile=(x,id,col)=>`<div class="sc"><div class="scn" style="color:${col}">${esc(META[id].name)}</div><div class="scg">${fmt(x.gA)} <small>dBi</small></div><div class="scp">peak ${fmt(pk(x))} at ${x.to}°</div></div>`;
+  const w=d>=0?[a,COL[0]]:[c,COL[1]];
+  $('cSum').innerHTML=`<div class="score">${tile(A,a,COL[0])}<div class="scd"><div class="scb" style="color:${Math.abs(d)<0.5?'inherit':w[1]}">${Math.abs(d)<0.5?'tie':'+'+Math.abs(d).toFixed(1)+' dB'}</div><div class="scl">${bname(b)} at ${S.ang}°</div></div>${tile(B,c,COL[1])}</div>`;
   const desc=(id,s)=>`${META[id].name}: ${m2(id,s)}, ${s.f.len} ft of ${LINES[s.f.line].n}`;
   $('cNote').textContent='Net gain after feed line, balun and tuner losses. '+desc(a,sa)+'. '+desc(c,sb)+'.';
   drawEl($('cEl'),[{A:A.elA,B:A.elB,c:COL[0],label:`${META[a].name} ${fmt(pk(A))}`},{A:B.elA,B:B.elB,c:COL[1],label:`${META[c].name} ${fmt(pk(B))}`}]);$('cAzT').textContent=S.azm==='peak'?`Azimuth at each one's peak angle (${A.to}° and ${B.to}°)`:`Azimuth at ${S.ang}° (your chosen angle)`;drawAz($('cAz'),[{az:A.az,c:COL[0],label:META[a].name},{az:B.az,c:COL[1],label:META[c].name}]);
