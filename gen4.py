@@ -351,6 +351,27 @@ def dipole_band(o, band):
     # resonant half-wave for this band, center height in feet (the page shows it in wavelengths too)
     return linked_band(dict(apex=o['h'], shape=o['shape']), band)
 
+
+def vdip_wires(bottom, Lm, fmax):
+    # vertical center-fed wire: bottom end at `bottom` ft, total length Lm metres, feed segment G in the middle
+    zb = bottom * FT; zc = zb + Lm / 2; g = G
+    return [W((0, 0, zc - g / 2), (0, 0, zc + g / 2), R14, n=1), W((0, 0, zc - g / 2), (0, 0, zb), R14, fmax=fmax), W((0, 0, zc + g / 2), (0, 0, zb + Lm), R14, fmax=fmax)]
+VDTRIM = {}
+def vdipole_band(o, band):
+    # resonant vertical half-wave dipole, trimmed to X = 0 on each band over the chosen soil, coax leaves at right angles
+    f = BANDF[band]; gp = GROUNDS[o['gnd']]; k_ = (o['bottom'], o['gnd'], band)
+    if k_ not in VDTRIM:
+        lam = 299.79 / f
+        def X(L): return run(deck(vdip_wires(o['bottom'], L, f * 1.1), f, (1, 1), rp=False, gnd=gp))['Z'].imag
+        a, b = 0.46 * lam, 0.5 * lam; xa, xb = X(a), X(b)
+        for _ in range(8):
+            c = b - xb * (b - a) / (xb - xa); a, xa, b, xb = b, xb, c, X(c)
+            if abs(xb) < 1: break
+        VDTRIM[k_] = b
+    return vdip_wires(o['bottom'], VDTRIM[k_], f * 1.1), (1, 1), {}
+def vdoublet(bottom, Lft):
+    # L.B. Cebik's 30-10 m vertical doublet: a 20 m-size wire (about 33 ft) hung vertically, fed in the middle with parallel line to a tuner
+    return vdip_wires(bottom, Lft * FT, 29.7), (1, 1), dict(wire=Lft)
 DESIGNS = []
 def design(id, **kw): DESIGNS.append(dict(id=id, **kw))
 
@@ -385,6 +406,10 @@ design('challenger', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, op
 design('marauder', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=marauder_band)
 
+design('vdipole', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('bottom', 'Bottom end height', [3, 6, 10], 'ft', 6), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
+       build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=vdipole_band)
+design('vdoublet', bands=['30m', '20m', '17m', '15m', '12m', '10m'], opts=[('bottom', 'Bottom end height', [3, 6, 10], 'ft', 6), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
+       build=lambda o: (lambda r: (r[0], r[1], dict(r[2], gnd=o['gnd'])))(vdoublet(o['bottom'], 33)))
 def kv(v): return ('%d' % v if float(v).is_integer() else repr(v)) if isinstance(v, float) else str(v)   # match JavaScript String(v)
 def key(o): return '|'.join(kv(o[k]) for k in sorted(o))
 
