@@ -114,7 +114,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 
   <div class="band alt" id="compare"><div class="wrap">
     <h2>Compare two</h2>
-    <div class="chips"><select id="cA" aria-label="First design"></select><span class="mute" style="align-self:center">vs</span><select id="cB" aria-label="Second design"></select><select id="cBand" aria-label="Band"></select><label class="small mute" style="align-self:center">Compare at <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option></select></label><select id="cH" aria-label="Height for both"><option value="20">Up at 20 ft</option><option value="30" selected>Up at 30 ft</option><option value="40">Up at 40 ft</option><option value="mine">Each as I set it on its page</option><option value="custom">Custom (set below)</option></select></div>
+    <div class="chips"><select id="cA" aria-label="First design"></select><span class="mute" style="align-self:center">vs</span><select id="cB" aria-label="Second design"></select><select id="cBand" aria-label="Band"></select><label class="small mute" style="align-self:center">Compare at <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option></select></label><select id="cH" aria-label="Height for both"><option value="20">Up at 20 ft</option><option value="30" selected>Up at 30 ft</option><option value="40">Up at 40 ft</option><option value="mine">Each as I set it on its page</option><option value="custom">Custom (set below)</option></select><button id="cLink" type="button">Copy link</button><input id="cLinkTxt" readonly aria-label="Link to this comparison" style="display:none;flex:1 1 260px;font-size:13px"></div>
     <div class="grid2 cset"><div class="box" id="cOptA"></div><div class="box" id="cOptB"></div></div>
     <div id="cSum"></div>
     <div class="grid2">
@@ -587,6 +587,22 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.datase
   if(g==='o'){const q=D[id].opts.find(x=>x.k===k);st.o[k]=q.vals.find(v=>String(v)===t.value);}else st.f[k]=k==='len'?+t.value:t.value;
   $('cH').value='custom';renderCompare(false);});
 
+
+/* share link for Compare: #compare?a=..&b=..&band=..&ang=..&A.o.len=..&A.f.line=.. */
+function cmpLink(){const p=new URLSearchParams();p.set('a',CS.A.id);p.set('b',CS.B.id);p.set('band',$('cBand').value);p.set('ang',S.ang);
+  ['A','B'].forEach(sd=>{const st=CS[sd].s;Object.entries(st.o).forEach(([k,v])=>p.set(sd+'.o.'+k,v));['line','bal','len'].forEach(k=>{if(st.f[k]!=null)p.set(sd+'.f.'+k,st.f[k]);});});
+  const base=/github\.io$|localhost|127\.0\.0\.1/.test(location.hostname)?location.origin+location.pathname:'https://k5ohy.github.io/antenna-bench/';return base+'#compare?'+p.toString();}
+function applyCmpLink(q){const p=new URLSearchParams(q),a=p.get('a'),c=p.get('b');if(!META[a]||!META[c]||!D[a]||!D[c])return;
+  $('cA').value=a;$('cB').value=c;$('cH').value='custom';
+  const mk=(sd,id)=>{const st=dflt(id);D[id].opts.forEach(q=>{const v=p.get(sd+'.o.'+q.k);if(v==null)return;const m=q.vals.find(x=>String(x)===v);if(m!==undefined)st.o[q.k]=m;});
+    const ln=p.get(sd+'.f.line');if(ln&&LINES[ln])st.f.line=ln;const bl=p.get(sd+'.f.bal');if(bl&&META[id].bals.includes(bl))st.f.bal=bl;const le=+p.get(sd+'.f.len');if(le>0&&le<=300)st.f.len=le;return {id,s:st};};
+  CS.A=mk('A',a);CS.B=mk('B',c);
+  const an=+p.get('ang');if([3,5,10,15,20].includes(an)){S.ang=an;syncAng();}
+  const b=p.get('band');if(b&&BORDER.includes(b))$('cBand').innerHTML=`<option value="${b}" selected>${bname(b)}</option>`;}
+$('cLink').addEventListener('click',()=>{const u=cmpLink(),t=$('cLinkTxt');t.value=u;t.style.display='';t.select();
+  const ok=()=>{t.style.display='none';$('cLink').textContent='Link copied';setTimeout(()=>$('cLink').textContent='Copy link',2000);};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(ok,()=>{try{document.execCommand('copy');ok();}catch(e){}});else{try{document.execCommand('copy');ok();}catch(e){}}});
+document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#compare'))$('cLinkTxt').style.display='none';});
 /* ---------- design page ---------- */
 const lcol=n=>/reflection/i.test(n)?'#c4a27a':/ground/i.test(n)?'#8a6b4e':/tuner/i.test(n)?'#f0d36a':/wire/i.test(n)?'#c9b8ff':/balun|transformer|choke/i.test(n)?'#ef6b5b':'#9b7fd1';
 const LAM={0.25:'¼ λ',0.375:'⅜ λ',0.5:'½ λ',0.625:'⅝ λ',0.75:'¾ λ',1:'1 λ'};
@@ -721,7 +737,7 @@ document.querySelectorAll('svg.chart').forEach(svg=>{
 
 /* ---------- routing and events ---------- */
 function route(keep){
-  const h=location.hash.slice(1)||'home';
+  let h=location.hash.slice(1)||'home';if(h.startsWith('compare?')){if(D)applyCmpLink(h.slice(8));h='compare';}
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+h));
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
   if(META[h]){if(S.ant!==h){S.ant=h;S.abnd='20m';}$('v-ant').classList.add('on');renderAnt();if(!keep)scrollTo(0,0);}
