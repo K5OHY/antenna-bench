@@ -247,7 +247,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 </section>
 </main>
 
-<footer class="band"><div class="wrap">Antennas modeled in NEC-2 (nec2c) over average Sommerfeld ground (εr 13, 5 mS/m). Feed lines are solved as lossy transmission lines (window line 450 Ω about 0.2 dB/100 ft at 14 MHz, 300 Ω from DXE loss data, 600 Ω homemade open wire about 0.14 dB/100 ft); the tuner is an L-network at the radio with coil Q 100, used when the SWR is over 1.5; baluns use typical fixed losses (1:1 0.1 dB, 4:1 0.3 dB, choke 0.05 dB, 49:1 0.7 dB). The reflection-coefficient rows use NEC's reflection-coefficient ground (the method MMANA-GAL uses), not MMANA itself. Model checks: a free-space dipole gives 2.08 dBi and 75 Ω, a quarter-wave over perfect ground 5.1 dBi and 37 Ω, and every design balances input power against radiated power plus wire loss within 3% over perfect ground.</div></footer>
+<footer class="band"><div class="wrap">Antennas modeled in NEC-2 (nec2c) over average Sommerfeld ground (εr 13, 5 mS/m). Feed lines are solved as lossy transmission lines (window line 450 Ω about 0.2 dB/100 ft at 14 MHz, 300 Ω from DXE loss data, 600 Ω homemade open wire about 0.14 dB/100 ft); the tuner is an L-network at the radio with coil Q 100, used when the SWR is over 1.5; baluns use typical fixed losses (1:1 0.1 dB, 4:1 0.3 dB, choke 0.05 dB, 49:1 0.7 dB). The reflection-coefficient rows use NEC's reflection-coefficient ground (the method MMANA-GAL uses), not MMANA itself. Model checks: a free-space dipole gives 2.08 dBi and 75 Ω, a quarter-wave over perfect ground 5.1 dBi and 37 Ω, and every design balances input power against radiated power plus wire loss within 3% over perfect ground. <span id="gcVisits"></span></div></footer>
 
 <script>
 {
@@ -778,6 +778,17 @@ function boot(){const L=$('loadMsg');if(L){L.style.display='';L.innerHTML='Loadi
 fetch('classic.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(j=>{D=j;if(L)L.style.display='none';syncAng();const o=IDS.map(id=>`<option value="${id}">${esc(META[id].name)}</option>`).join('');$('cA').innerHTML=o;$('cB').innerHTML=o;$('cA').value='doublet';$('cB').value='efhw';lastW=document.body.clientWidth;route();ro.observe(document.body);}).catch(e=>{if(L)L.innerHTML=`Couldn't load the antenna models (${esc(e.message||e)}). <button onclick="boot()">Try again</button>`;});}
 boot();
 }
+</script>
+<script>
+/* Visitor counter: GoatCounter (no cookies). Only counts on the live GitHub Pages site. Change GC to your GoatCounter code if it differs. */
+(function(){const GC='k5ohy';if(!/github\.io$/.test(location.hostname))return;
+  const view=()=>location.pathname+'#'+((location.hash.slice(1)||'home').split('?')[0]);
+  window.goatcounter={no_onload:true};
+  const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC}.goatcounter.com/count`;
+  sc.onload=()=>{const c=()=>window.goatcounter.count&&window.goatcounter.count({path:view()});c();addEventListener('hashchange',c);};
+  document.head.appendChild(sc);
+  fetch(`https://${GC}.goatcounter.com/counter/TOTAL.json`).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.count){const el=document.getElementById('gcVisits');if(el)el.textContent=` ${j.count} visits so far.`;}}).catch(()=>{});
+})();
 </script>
 </body>
 </html>
