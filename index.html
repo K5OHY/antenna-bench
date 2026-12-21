@@ -73,6 +73,13 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 .scn{font-weight:600;font-size:17px}.scg{font-family:'Barlow Condensed',sans-serif;font-size:40px;font-weight:700;line-height:1.1}.scg small{font-size:18px;opacity:.7}
 .scp{font-size:14px;opacity:.7}.scd{text-align:center;min-width:120px}.scb{font-family:'Barlow Condensed',sans-serif;font-size:46px;font-weight:700;line-height:1}.scl{font-size:14px;opacity:.7;margin-top:4px}
 @media(max-width:640px){.score{grid-template-columns:1fr}}
+#compare{padding-block:20px}#compare h2{margin-bottom:.25em}
+#compare .cset select,#compare .cset input{min-height:34px;padding:4px 10px}#compare .cset label{margin:0 10px 6px 0;font-size:12px}#compare .cset .box{padding:8px 14px 4px}#compare .cset h4{margin:0 0 4px}
+#compare .score{margin:8px 0;gap:10px}#compare .sc{padding:6px 12px}#compare .scg{font-size:32px}#compare .scb{font-size:38px}
+#compare .grid2:not(.cset) .box{padding:10px 14px}#compare .grid2:not(.cset) h3{font-size:18px;margin-bottom:.2em}#compare .grid2:not(.cset) .box p{margin:4px 0 0;font-size:12px}
+#compare .cset .box{display:flex;flex-wrap:wrap;align-items:flex-end;align-content:flex-start;column-gap:6px;padding:8px 10px 2px}#compare .cset h4{width:100%}
+#compare .cset select{min-height:30px;padding:2px 4px;font-size:12.5px}#compare .cset label{margin:0 0 6px 0}
+#compare .sc{display:flex;align-items:baseline;justify-content:center;gap:12px;flex-wrap:wrap;padding:4px 12px}#compare .scg{font-size:30px}#compare .scb{font-size:32px}#compare .scl{margin-top:0}
 </style>
 </head>
 <body>
@@ -112,7 +119,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
     <div id="cSum"></div>
     <div class="grid2">
       <div class="box"><h3 id="cAzT">Azimuth</h3><svg class="chart" id="cAz" height="290"></svg></div>
-      <div class="box"><h3>Elevation, slice through each one's strongest direction</h3><svg class="chart" id="cEl" height="290"></svg><p class="small mute">Each antenna is sliced along its own best direction. The headline numbers use the best gain over every direction.</p></div>
+      <div class="box"><h3>Elevation, slice through each one's strongest direction</h3><svg class="chart" id="cEl" height="290"></svg></div>
     </div>
     <p class="small mute" id="cNote"></p>
   </div></div>
@@ -552,10 +559,10 @@ function renderTable(){
 const CS={A:null,B:null};
 function cmpCtl(side,id,st){
   const el=$('cOpt'+side),m=META[id],sel=(k,opts,v)=>`<select data-cs="${side}" data-k="${k}">${opts.map(([val,t])=>`<option value="${esc(String(val))}" ${String(val)===String(v)?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
-  el.innerHTML=`<h4 style="color:${COL[side==='A'?0:1]}">${esc(m.name)}</h4>`+D[id].opts.map(q=>`<label>${esc(q.label)}${sel('o.'+q.k,q.vals.map(v=>[v,optLabel(q,v,false)]),st.o[q.k])}</label>`).join('')
-   +`<label>Feed line${sel('f.line',Object.entries(LINES).map(([k,v])=>[k,v.n]),st.f.line)}</label>`
+  el.innerHTML=`<h4 style="color:${COL[side==='A'?0:1]}">${esc(m.name)}</h4>`+D[id].opts.map(q=>`<label>${esc(q.label.replace(/^Center height$/,'Height').replace(/^Feed point height$/,'Feed height'))}${sel('o.'+q.k,q.vals.map(v=>[v,optLabel(q,v,false)]),st.o[q.k])}</label>`).join('')
+   +`<label>Line${sel('f.line',Object.entries(LINES).map(([k,v])=>[k,v.n]),st.f.line)}</label>`
    +(m.bals.length>1?`<label>Balun${sel('f.bal',m.bals.map(b=>[b,b]),st.f.bal)}</label>`:'')
-   +`<label>Feed line length${sel('f.len',[10,15,20,25,30,33,40,45,50,60,75,100].concat([st.f.len]).filter((v,i,a)=>a.indexOf(v)===i).sort((x,y)=>x-y).map(v=>[v,v+' ft']),st.f.len)}</label>`;
+   +`<label>Line length${sel('f.len',[10,15,20,25,30,33,40,45,50,60,75,100].concat([st.f.len]).filter((v,i,a)=>a.indexOf(v)===i).sort((x,y)=>x-y).map(v=>[v,v+' ft']),st.f.len)}</label>`;
 }
 function renderCompare(fresh){
   const a=$('cA').value,c=$('cB').value,hv=$('cH').value;
@@ -573,6 +580,7 @@ function renderCompare(fresh){
   $('cSum').innerHTML=`<div class="score">${tile(A,a,COL[0])}<div class="scd"><div class="scb" style="color:${Math.abs(d)<0.5?'inherit':w[1]}">${Math.abs(d)<0.5?'tie':'+'+Math.abs(d).toFixed(1)+' dB'}</div><div class="scl">${bname(b)} at ${S.ang}°</div></div>${tile(B,c,COL[1])}</div>`;
   const desc=(id,s)=>`${META[id].name}: ${m2(id,s)}, ${s.f.len} ft of ${LINES[s.f.line].n}`;
   $('cNote').textContent='Net gain after feed line, balun and tuner losses. '+desc(a,sa)+'. '+desc(c,sb)+'.';
+  {const top=$('cEl').getBoundingClientRect().top-document.querySelector('#compare h2').getBoundingClientRect().top,ch=String(Math.round(Math.max(220,Math.min(360,innerHeight-64-top-30))));$('cEl').setAttribute('height',ch);$('cAz').setAttribute('height',ch);}
   drawEl($('cEl'),[{A:A.elA,B:A.elB,c:COL[0],label:`${META[a].name} ${fmt(pk(A))}`},{A:B.elA,B:B.elB,c:COL[1],label:`${META[c].name} ${fmt(pk(B))}`}]);$('cAzT').textContent=S.azm==='peak'?`Azimuth at each one's peak angle (${A.to}° and ${B.to}°)`:`Azimuth at ${S.ang}° (your chosen angle)`;drawAz($('cAz'),[{az:A.az,c:COL[0],label:META[a].name},{az:B.az,c:COL[1],label:META[c].name}]);
 }
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.cs)return;const st=CS[t.dataset.cs].s,[g,k]=t.dataset.k.split('.'),id=CS[t.dataset.cs].id;
