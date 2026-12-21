@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Antenna model library</title>
-<meta name="claude:search" content="A mockup of a reference website for portable ham radio operators covering popular portable antennas: doublets, dipoles, end-fed half-waves, quarter-wave verticals, horizontal loops and half-squares. Each design has options for height, length and feed line, with elevation and azimuth patterns, where the transmitter power goes, and downloadable MMANA-GAL and NEC files plus an Open in Sommerwire link. A reading list links L.B. Cebik articles. Dark radio-shack look with copper accents.">
+<meta name="claude:search" content="A reference website for portable ham radio operators covering popular portable antennas: doublets, dipoles, end-fed half-waves, quarter-wave verticals, horizontal loops and half-squares. Each design has options for height, length and feed line, with elevation and azimuth patterns, where the transmitter power goes, and downloadable MMANA-GAL and NEC files plus an Open in Sommerwire link. A reading list links L.B. Cebik articles. Dark radio-shack look with copper accents.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -240,7 +240,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 </section>
 </main>
 
-<footer class="band"><div class="wrap">Mockup. Antennas modeled in NEC-2 (nec2c) over average Sommerfeld ground (εr 13, 5 mS/m). Feed lines are solved as lossy transmission lines (window line 450 Ω about 0.2 dB/100 ft at 14 MHz, 300 Ω from DXE loss data, 600 Ω homemade open wire about 0.14 dB/100 ft); the tuner is an L-network at the radio with coil Q 100, used when the SWR is over 1.5; baluns use typical fixed losses (1:1 0.1 dB, 4:1 0.3 dB, choke 0.05 dB, 49:1 0.7 dB). The reflection-coefficient rows use NEC's reflection-coefficient ground (the method MMANA-GAL uses), not MMANA itself. Model checks: a free-space dipole gives 2.08 dBi and 75 Ω, a quarter-wave over perfect ground 5.1 dBi and 37 Ω, and every design balances input power against radiated power plus wire loss within 3% over perfect ground.</div></footer>
+<footer class="band"><div class="wrap">Antennas modeled in NEC-2 (nec2c) over average Sommerfeld ground (εr 13, 5 mS/m). Feed lines are solved as lossy transmission lines (window line 450 Ω about 0.2 dB/100 ft at 14 MHz, 300 Ω from DXE loss data, 600 Ω homemade open wire about 0.14 dB/100 ft); the tuner is an L-network at the radio with coil Q 100, used when the SWR is over 1.5; baluns use typical fixed losses (1:1 0.1 dB, 4:1 0.3 dB, choke 0.05 dB, 49:1 0.7 dB). The reflection-coefficient rows use NEC's reflection-coefficient ground (the method MMANA-GAL uses), not MMANA itself. Model checks: a free-space dipole gives 2.08 dBi and 75 Ω, a quarter-wave over perfect ground 5.1 dBi and 37 Ω, and every design balances input power against radiated power plus wire loss within 3% over perfect ground.</div></footer>
 
 <script>
 {
@@ -636,7 +636,7 @@ function files(id,s,g){
   const gw=(g.wb&&g.wb[S.abnd])||g.w;
   const maa=[nm,'*',f.toFixed(3),'***Wires***',String(gw.length)].concat(gw.map(v=>v.slice(0,6).map(n).join(',\t')+`,\t${v[6].toExponential(3)},\t${v[7]}`),
     ['*** Source ***','1,\t1',`w${g.ex[0]}c,\t0.0,\t1.0`,'*** Load ***','0,\t1','*** Segmentation ***','800,\t80,\t2,\t2','*** G/H/M/R/AzEl/X ***','2,\t0.00,\t1,\t50.0,\t120,\t60,\t0','### Comment ###',
-     [`${META[id].geo(s.o,gw)}.${g.info&&g.info.gnd?'':' Average ground.'} Feed: ${s.f.len} ft ${T.n}, ${s.f.bal}. K5OHY Antenna Bench mockup.`,
+     [`${META[id].geo(s.o,gw)}.${g.info&&g.info.gnd?'':' Average ground.'} Feed: ${s.f.len} ft ${T.n}, ${s.f.bal}. K5OHY Antenna Bench (k5ohy.github.io/antenna-bench).`,
       B.r!==1?`Sommerwire SRC: 1, ${B.r}`:'',`Sommerwire FEED: ${T.sw||T.n.replace(/[^A-Za-z0-9 ]/g,'').trim()}, ${(s.f.len*0.3048).toFixed(2)}, ${T.z0}, ${T.vf}, ${T.k1}, ${T.k2}, ${T.sw?'lib':'custom'}, 100`,
       'Sommerwire TUNER: L, radio, 100, 1000, 2000, 25',`Sommerwire GND: ${(g.info&&g.info.gnd||[13,5]).join(', ')}, sommerfeld`].filter(Boolean).join('\r\n')]).join('\r\n')+'\r\n';
   const nec=[`CM ${nm}`,`CM ${META[id].geo(s.o,gw)}. Sommerfeld ${gName(g.info&&g.info.gnd)}. Metres.`,'CE'].concat(gw.map((v,i)=>`GW ${i+1} ${v[7]} ${v.slice(0,6).map(x=>x.toFixed(4)).join(' ')} ${v[6]}`),
