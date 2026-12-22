@@ -384,7 +384,7 @@ design('efhw', bands=['40m', '20m', '17m', '15m', '12m', '10m'], opts=[('top', '
        build=lambda o: efhw_trim(o['top'], o['shape']))
 design('efhwv', bands=['20m', '17m', '15m', '12m', '10m'], opts=[('fh', 'Feed point height', [1, 3, 5], 'ft', 1), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (lambda r: (r[0], r[1], dict(r[2], gnd=o['gnd'])))(efhwv_trim(o['fh'])))
-design('vertical', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('base', 'Mount', [0, 1, 4, 8], 'ft', 8), ('nrad', 'Radials', [2, 4, 8, 16, 32], '', 4), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
+design('vertical', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('base', 'Mount', [0, 1, 4, 8], 'ft', 4), ('nrad', 'Radials', [2, 4, 8, 16, 32], '', 2), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=vertical_band)
 design('loop', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], extra80=280, extra80k='size', opts=[('size', 'Loop size', [140, 280], 'ft of wire', 140), ('shape', 'Shape', ['square', 'triangle'], '', 'square'), ('h', 'Height', [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60], 'ft', 40)],
        build=lambda o: loop40(o['h'], o['size'], o['shape']))
