@@ -547,7 +547,10 @@ function drawEl(svg,ser,fb){const F=frame(svg,true);let s=F.s;if(fb)s+=`<text x=
   s+='<g class="leg">';ser.forEach((q,i)=>{if(q.label)s+=`<text x="6" y="${18+i*20}" style="fill:${q.c};font-weight:600;font-size:14px">${esc(q.label)}</text>`;});s+='</g>';svg.innerHTML=s+'<g class="cur"></g>';svg._st={half:true,ser,F};if(svg._ang!=null)cursor(svg,svg._ang);}
 /* gain vs elevation angle: best gain over every direction at each angle (the same figure the tables use) */
 function drawLine(svg,ser){
-  const w=svg.clientWidth||400,h=+svg.getAttribute('height'),x0=44,x1=w-12,y0=h-34,y1=26,EM=90;
+  const w=svg.clientWidth||400,h=+svg.getAttribute('height'),x0=44,x1=w-12,y0=h-34,EM=90;
+  /* legend / readout strip above the plot, so the hover readout never covers the curves */
+  const lay=[];let lx=x0,row=0;ser.forEach(q=>{const nm=(q.label||'').replace(/ [+-]?\d+\.\d.*$/,''),wd=(nm.length+12)*7.3+16;if(lx+wd>x1&&lx>x0){row++;lx=x0;}lay.push({x:lx,row,nm});lx+=wd;});
+  const y1=26+(row+1)*19;
   const top=Math.ceil((Math.max(...ser.flatMap(q=>q.M))+1)/3)*3,bot=top-27;
   const X=a=>x0+(x1-x0)*a/EM,Y=g=>y0-(y0-y1)*(Math.min(Math.max(g,bot),top)-bot)/(top-bot);let s='';
   for(let g=bot;g<=top;g+=3)s+=`<line x1="${x0}" x2="${x1}" y1="${Y(g)}" y2="${Y(g)}" stroke="#2b3f38"/><text x="${x0-6}" y="${Y(g)+4}" text-anchor="end">${g>0?'+':''}${g}</text>`;
@@ -555,8 +558,8 @@ function drawLine(svg,ser){
   s+=`<text x="${x1}" y="${h-2}" text-anchor="end">elevation angle · net dBi</text>`;
   s+=`<line x1="${X(S.ang)}" x2="${X(S.ang)}" y1="${y0}" y2="${y1}" stroke="#a3b1aa" stroke-dasharray="5 5"/><text x="${X(S.ang)+5}" y="${y1+12}" style="fill:#a3b1aa">${S.ang}°</text>`;
   [...ser].reverse().forEach((q,j)=>{const i=ser.length-1-j;s+=`<path d="M${q.M.map((g,k)=>X(k*2).toFixed(1)+','+Y(g).toFixed(1)).join('L')}" fill="none" stroke="${q.c}" stroke-width="${i?2.2:3}" stroke-linejoin="round"/>`;});
-  s+='<g class="leg">';ser.forEach((q,i)=>{if(q.label)s+=`<text x="${x0+8}" y="${y1+14+i*20}" style="fill:${q.c};font-weight:600;font-size:14px">${esc(q.label)}</text>`;});s+='</g>';
-  svg.innerHTML=s+'<g class="cur"></g>';svg._st={line:true,ser,F:{w,h,x0,x1,y0,y1,X,Y,EM}};if(svg._ang!=null)cursor(svg,Math.min(svg._ang,90));}
+  s+='<g class="leg">';ser.forEach((q,i)=>{if(q.label)s+=`<text data-i="${i}" x="${lay[i].x}" y="${16+lay[i].row*19}" style="fill:${q.c};font-weight:600;font-size:14px">${esc(q.label)}</text>`;});s+='</g>';
+  svg.innerHTML=s+'<g class="cur"></g>';svg._st={line:true,ser,lay,F:{w,h,x0,x1,y0,y1,X,Y,EM}};if(svg._ang!=null)cursor(svg,Math.min(svg._ang,90));}
 /* azimuth data come every 5°: draw them at 1° with a monotone cubic between samples, so lobes look smooth but no peak or null is invented */
 function azFine(az){const n=az.length,st=360/n,o=[];for(let a=0;a<360;a++){const x=a/st,i=Math.floor(x),t=x-i,g=k=>az[((k%n)+n)%n];
   const p0=g(i-1),p1=g(i),p2=g(i+1),p3=g(i+2),t2=t*t,t3=t2*t;let v=0.5*(2*p1+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3);
@@ -782,11 +785,8 @@ function lerp2(A,a){if(!A)return null;const x=a/2,i=Math.floor(x),t=x-i,j=Math.m
 function valAt(st,q,a){if(st.line)return lerp2(q.M,a);if(st.half){return a<=90?lerp2(q.A,a):lerp2(q.B,180-a);}const n=q.az.length;return q.az[Math.round(a*n/360)%n];}
 function cursor(svg,a){
   const st=svg._st;if(!st)return;const F=st.F,g=svg.querySelector('g.cur');if(!g)return;svg._ang=a;
-  if(st.line){a=Math.max(0,Math.min(90,a));svg._ang=a;let h=`<line x1="${F.X(a)}" x2="${F.X(a)}" y1="${F.y0}" y2="${F.y1}" stroke="#ece6d9" stroke-dasharray="4 4"/>`;const lines=[`Elevation ${a}°`];
-    st.ser.forEach(q=>{const v=valAt(st,q,a);if(v==null)return;h+=`<circle cx="${F.X(a)}" cy="${F.Y(v)}" r="5" fill="${q.c}" stroke="#0e1916" stroke-width="2"/>`;const pk=q.label&&q.label.match(/ ([+-]?\d+\.\d.*)$/);lines.push([q.c,(q.label?q.label.replace(/ [+-]?\d+\.\d.*$/,'')+': ':'')+fmt(v)+' dBi'+(pk?`  (peak ${pk[1]})`:'')]);});
-    const lg=svg.querySelector('g.leg');if(lg)lg.style.opacity=0;const bw=Math.min(F.w-12,Math.max(...lines.map(l=>(typeof l==='string'?l:l[1]).length))*7.4+20),bx=F.x1-bw,by=F.y1;
-    h+=`<rect x="${bx}" y="${by}" width="${bw}" height="${lines.length*19+10}" rx="8" fill="#0b1412" stroke="#2b3f38" opacity=".95"/>`;
-    lines.forEach((l,i)=>{h+=typeof l==='string'?`<text x="${bx+10}" y="${by+20+i*19}" style="fill:#ece6d9;font-weight:600">${esc(l)}</text>`:`<text x="${bx+10}" y="${by+20+i*19}" style="fill:${l[0]};font-weight:600">${esc(l[1])}</text>`;});
+  if(st.line){a=Math.max(0,Math.min(90,a));svg._ang=a;let h=`<line x1="${F.X(a)}" x2="${F.X(a)}" y1="${F.y0}" y2="${F.y1}" stroke="#ece6d9" stroke-dasharray="4 4"/><text x="${F.X(a)+5}" y="${F.y1+28}" style="fill:#ece6d9;font-weight:600">${a}°</text>`;
+    st.ser.forEach((q,i)=>{const v=valAt(st,q,a);const t=svg.querySelector(`g.leg text[data-i="${i}"]`);if(v==null)return;h+=`<circle cx="${F.X(a)}" cy="${F.Y(v)}" r="5" fill="${q.c}" stroke="#0e1916" stroke-width="2"/>`;if(t&&st.lay)t.textContent=`${st.lay[i].nm}: ${fmt(v)} dBi`;});
     g.innerHTML=h;return;}
   const t=st.half?a*Math.PI/180:(90-a)*Math.PI/180,x=F.cx+F.R*Math.cos(t),y=F.cy-F.R*Math.sin(t);
   let h=`<line x1="${F.cx}" y1="${F.cy}" x2="${x}" y2="${y}" stroke="#ece6d9" stroke-dasharray="4 4"/>`;
