@@ -544,7 +544,7 @@ function elPath(F,A,B){const P=[];A.forEach((g,i)=>{const t=i*2*Math.PI/180;P.pu
   return 'M'+P.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join('L');}
 function drawEl(svg,ser,fb){const F=frame(svg,true);let s=F.s;if(fb)s+=`<text x="${F.cx-F.R}" y="${F.cy+18}" style="fill:#a3b1aa">← Back</text><text x="${F.cx+F.R}" y="${F.cy+18}" text-anchor="end" style="fill:#a3b1aa">Front →</text>`;
   ser.forEach((q,i)=>{s+=`<path d="${elPath(F,q.A,q.B)}" fill="${i?'none':q.c+'22'}" stroke="${q.c}" stroke-width="${i?2:2.5}"/>`;});
-  s+='<g class="leg">';ser.forEach((q,i)=>{if(q.label)s+=`<text x="6" y="${18+i*20}" style="fill:${q.c};font-weight:600;font-size:14px">${esc(q.label)}</text>`;});s+='</g>';svg.innerHTML=s+'<g class="cur"></g>';svg._st={half:true,ser,F};if(svg._ang!=null)cursor(svg,svg._ang);}
+  s+='<g class="leg">';ser.forEach((q,i)=>{if(q.label)s+=`<text data-i="${i}" x="6" y="${18+i*20}" style="fill:${q.c};font-weight:600;font-size:14px">${esc(q.label)}</text>`;});s+='</g>';svg.innerHTML=s+'<g class="cur"></g>';svg._st={half:true,ser,F};if(svg._ang!=null)cursor(svg,svg._ang);}
 /* gain vs elevation angle: best gain over every direction at each angle (the same figure the tables use) */
 function drawLine(svg,ser){
   const w=svg.clientWidth||400,h=+svg.getAttribute('height'),x0=44,x1=w-12,y0=h-34,EM=90;
@@ -575,7 +575,7 @@ function topView(F,W,az){
   W.forEach(v=>{if(Math.hypot(v[0]-v[3],v[1]-v[4])<0.05&&Math.abs(v[2]-v[5])>0.5){const a=P(v[0],v[1]);s+=`<circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="4.5" fill="#f2a978"/>`;}});
   return s+'</g>';}
 function drawAz(svg,ser,W){const F=frame(svg,false);let s=F.s;
-  ser.forEach((q,i)=>{s+=`<path d="M${azFine(q.az).map((g,k)=>{const t=(90-k)*Math.PI/180;return (F.cx+F.r(g)*Math.cos(t)).toFixed(1)+','+(F.cy-F.r(g)*Math.sin(t)).toFixed(1)}).join('L')}Z" fill="${i?'none':q.c+'22'}" stroke="${q.c}" stroke-width="2"/>`;});if(W)s+=topView(F,W,ser[0].az);s+='<g class="leg">';ser.forEach((q,i)=>{if(q.label)s+=`<text x="6" y="${18+i*20}" style="fill:${q.c};font-weight:600;font-size:14px">${esc(q.label)}</text>`;});s+='</g>';svg.innerHTML=s+'<g class="cur"></g>';svg._st={half:false,ser,F};if(svg._ang!=null)cursor(svg,svg._ang);}
+  ser.forEach((q,i)=>{s+=`<path d="M${azFine(q.az).map((g,k)=>{const t=(90-k)*Math.PI/180;return (F.cx+F.r(g)*Math.cos(t)).toFixed(1)+','+(F.cy-F.r(g)*Math.sin(t)).toFixed(1)}).join('L')}Z" fill="${i?'none':q.c+'22'}" stroke="${q.c}" stroke-width="2"/>`;});if(W)s+=topView(F,W,ser[0].az);s+='<g class="leg">';ser.forEach((q,i)=>{if(q.label)s+=`<text data-i="${i}" x="6" y="${18+i*20}" style="fill:${q.c};font-weight:600;font-size:14px">${esc(q.label)}</text>`;});s+='</g>';svg.innerHTML=s+'<g class="cur"></g>';svg._st={half:false,ser,F};if(svg._ang!=null)cursor(svg,svg._ang);}
 function sketch(svg,W,big,ex){
   const w=svg.clientWidth||300,h=+svg.getAttribute('height')||110;
   /* oblique view: depth (y) goes up and to the right, so loops and radials show their shape */
@@ -790,12 +790,10 @@ function cursor(svg,a){
     g.innerHTML=h;return;}
   const t=st.half?a*Math.PI/180:(90-a)*Math.PI/180,x=F.cx+F.R*Math.cos(t),y=F.cy-F.R*Math.sin(t);
   let h=`<line x1="${F.cx}" y1="${F.cy}" x2="${x}" y2="${y}" stroke="#ece6d9" stroke-dasharray="4 4"/>`;
-  const lines=[st.half?`Elevation ${a<=90?a:180-a}°${a>90?' (back)':''}`:`Azimuth ${a}°`];
-  st.ser.forEach(q=>{const v=valAt(st,q,a);if(v==null)return;const rr=F.r(v);h+=`<circle cx="${F.cx+rr*Math.cos(t)}" cy="${F.cy-rr*Math.sin(t)}" r="5" fill="${q.c}" stroke="#0e1916" stroke-width="2"/>`;
-    const pk=q.label&&q.label.match(/ ([+-]?\d+\.\d.*)$/);lines.push([q.c,(q.label?q.label.replace(/ [+-]?\d+\.\d.*$/,'')+': ':'')+fmt(v)+' dBi'+(pk?`  (peak ${pk[1]})`:'')]);});const lg=svg.querySelector('g.leg');if(lg)lg.style.opacity=0;
-  const bw=Math.min(F.w-12,Math.max(...lines.map(l=>(typeof l==='string'?l:l[1]).length))*7.4+20),bx=2,by=2;
-  h+=`<rect x="${bx}" y="${by}" width="${bw}" height="${lines.length*19+10}" rx="8" fill="#0b1412" stroke="#2b3f38" opacity=".95"/>`;
-  lines.forEach((l,i)=>{h+=typeof l==='string'?`<text x="${bx+10}" y="${by+20+i*19}" style="fill:#ece6d9;font-weight:600">${esc(l)}</text>`:`<text x="${bx+10}" y="${by+20+i*19}" style="fill:${l[0]};font-weight:600">${esc(l[1])}</text>`;});
+  const lab=st.half?`${a<=90?a:180-a}°${a>90?' back':''}`:`${a}°`,lx=F.cx+(F.R+14)*Math.cos(t),ly=F.cy-(F.R+14)*Math.sin(t);
+  h+=`<text x="${lx}" y="${ly+4}" text-anchor="${Math.cos(t)>0.2?'start':Math.cos(t)<-0.2?'end':'middle'}" style="fill:#ece6d9;font-weight:600;paint-order:stroke;stroke:#0e1916;stroke-width:3px">${lab}</text>`;
+  st.ser.forEach((q,i)=>{const v=valAt(st,q,a);if(v==null)return;const rr=F.r(v);h+=`<circle cx="${F.cx+rr*Math.cos(t)}" cy="${F.cy-rr*Math.sin(t)}" r="5" fill="${q.c}" stroke="#0e1916" stroke-width="2"/>`;
+    const tx=svg.querySelector(`g.leg text[data-i="${i}"]`);if(tx&&q.label)tx.textContent=`${q.label.replace(/ [+-]?\d+\.\d.*$/,'')}: ${fmt(v)} dBi`;});
   g.innerHTML=h;
 }
 function angleFrom(svg,e){const st=svg._st,b=svg.getBoundingClientRect();if(st.line){const F=st.F;return Math.max(0,Math.min(90,Math.round((e.clientX-b.left-F.x0)/(F.x1-F.x0)*F.EM)));}const dx=e.clientX-b.left-st.F.cx,dy=st.F.cy-(e.clientY-b.top);
