@@ -641,7 +641,7 @@ function renderCompare(fresh){
   $('cNote').textContent='Net gain after feed line, balun and tuner losses. '+desc(a,sa)+'. '+desc(c,sb)+'.';
   {const top=$('cEl').getBoundingClientRect().top-document.querySelector('#compare h2').getBoundingClientRect().top,ch=String(Math.round(Math.max(220,Math.min(360,innerHeight-64-top-30))));$('cEl').setAttribute('height',ch);$('cAz').setAttribute('height',ch);}
   {const sr=[{A:A.elA,B:A.elB,M:A.elM,c:COL[0],label:`${META[a].name} ${fmt(pk(A))}`},{A:B.elA,B:B.elB,M:B.elM,c:COL[1],label:`${META[c].name} ${fmt(pk(B))}`}];$('cEl')._ang=null;
-   if(S.cv==='line'){drawLine($('cEl'),sr);$('cElT').textContent='Gain by elevation angle, best direction at each angle';}else{drawEl($('cEl'),sr);$('cElT').textContent="Elevation, slice through each one's strongest direction";}
+   if(S.cv==='line'){drawLine($('cEl'),sr);$('cElT').textContent='Gain by elevation angle (click to pick the angle)';}else{drawEl($('cEl'),sr);$('cElT').textContent="Elevation pattern (click to pick the angle)";}
    $('cvPat').className=S.cv==='line'?'':'on';$('cvLine').className=S.cv==='line'?'on':'';}$('cAzT').textContent=`Azimuth at ${S.ang}°, both antennas`;const azS=x=>{const sh=x.elA[0]-x.r.elA[0];return azCut(x.r,S.ang).map(v=>v+sh);};drawAz($('cAz'),[{az:azS(A),c:COL[0],label:META[a].name},{az:azS(B),c:COL[1],label:META[c].name}]);
 }
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.cs)return;const st=CS[t.dataset.cs].s,[g,k]=t.dataset.k.split('.'),id=CS[t.dataset.cs].id;
@@ -846,8 +846,9 @@ document.addEventListener('click',e=>{
 });
 $('fLine').addEventListener('change',e=>setF('line',e.target.value));
 $('fBal').addEventListener('change',e=>setF('bal',e.target.value));
+$('cEl').addEventListener('click',e=>{const sv=$('cEl');if(!sv._st)return;let a=angleFrom(sv,e);if(a>90)a=180-a;a=Math.max(1,Math.min(89,Math.round(a)));S.ang=a;syncAng();renderTable();renderCards();renderCompare(false);if(S.ant)renderAnt();cursor(sv,sv._st.half&&angleFrom(sv,e)>90?180-a:a);});
 document.addEventListener('change',e=>{if(!e.target.classList.contains('angSel'))return;S.ang=+e.target.value;syncAng();renderHero();renderTable();renderCards();renderCompare();if(S.ant)renderAnt();});
-function syncAng(){document.querySelectorAll('.angSel').forEach(x=>x.value=S.ang);document.querySelectorAll('.angT').forEach(x=>x.textContent=S.ang);}
+function syncAng(){document.querySelectorAll('.angSel').forEach(x=>{x.querySelectorAll('option.cust').forEach(o=>{if(+o.value!==S.ang)o.remove();});if(![...x.options].some(o=>+o.value===S.ang)){const o=document.createElement('option');o.value=S.ang;o.textContent=S.ang+'°';o.className='cust';const nx=[...x.options].find(q=>+q.value>S.ang);x.insertBefore(o,nx||null);}x.value=S.ang;});document.querySelectorAll('.angT').forEach(x=>x.textContent=S.ang);}
 $('aOpts').addEventListener('input',e=>{const k=e.target.dataset.sl;if(!k)return;const o=D[S.ant].opts.find(x=>x.k===k),v=o.vals[+e.target.value];$('slv-'+k).textContent=optLabel(o,v);setO(k,v);});
 $('fLen').addEventListener('input',e=>{$('fLenV').textContent=e.target.value;setF('len',+e.target.value)});
 ['cA','cB','cH'].forEach(i=>$(i).addEventListener('change',()=>renderCompare(true)));$('cBand').addEventListener('change',()=>renderCompare(false));
