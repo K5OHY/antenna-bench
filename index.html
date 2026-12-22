@@ -62,7 +62,7 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;bo
 .vs td:first-child{white-space:normal}
 .rec{margin-top:16px;border-left:3px solid var(--cu2);padding:8px 0 8px 14px}.rec .k{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#a3b1aa}.rec a{display:block;font-weight:600;margin:2px 0 4px}.rec p{margin:0;font-size:15px}
 .reads{columns:2 340px;column-gap:32px;padding-left:0;list-style:none}
-.reads li{break-inside:avoid;margin:0 0 16px}.reads b{display:block;font-weight:600;margin-bottom:2px}
+.reads li{break-inside:avoid;margin:0 0 16px}.reads b{display:block;font-weight:600;margin-bottom:2px}.reads a{display:block}.lnote{display:block;color:#9aa89f;font-size:14px;margin:0 0 8px}.rgrp i{display:block;font-style:normal;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#f2a978;margin:8px 0 2px}.refs a+.lnote{margin-top:-2px}
 .vids a{display:block;margin:4px 0}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
 .steps ol{padding-left:20px;margin:.4em 0}
@@ -214,8 +214,11 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 <section id="v-reading" class="view">
   <div class="band"><div class="wrap">
     <h1>Reading list</h1>
-    <p class="mute" style="font-size:18px">Plans, theory and field reports for every design here: the designers' own documents (KJ6ER), measurements (N6LF), L.B. Cebik W4RNL's modeling studies, ARRL how-tos and builders' write-ups. Each antenna page starts with the one to read first.</p>
+    <p class="mute" style="font-size:18px">Plans, theory and field reports for every design here: the designers' own documents (KJ6ER), measurements (N6LF), L.B. Cebik W4RNL's modeling studies, ARRL how-tos and builders' write-ups. Each antenna starts with the one to read first, and every link has a line on what you'll get from it.</p>
+    <h2>By antenna</h2>
     <ul class="reads" id="readList"></ul>
+    <h2>By topic</h2>
+    <ul class="reads" id="readTopics"></ul>
     <p class="small mute">Browse everything by topic in the <a href="https://antenna2.github.io/cebik/content/topics.html" target="_blank" rel="noopener">Cebik topic index</a>.</p>
   </div></div>
 </section>
@@ -313,92 +316,121 @@ const RD={
 /* resources per antenna: rec = one primary read with why it matters; then Build it / Understand it / Field experience. Watch = META.vids */
 const CU=p=>CB+p,PAU=p=>'https://portable-antennas.com/'+p,N6='https://antennasbyn6lf.com/ARRL_articles/';
 const LNK={
- abd:['Cebik: 10 Frequently Asked Questions about the All-Band Doublet',CU('wire/abd.html')],
- edu6:['Cebik: Introducing the "All-Band" Doublet',CU('edu/edu6.html')],
- d44:["Cebik: The 44' Doublet as a 40-10 Meter Antenna",CU('gup/gup34.html')],
- d102:["Cebik: A 102' Center-Fed Multi-Band Dipole Data Compendium",CU('gup/gup6.html')],
- d135:["Cebik: A 135' Center-Fed Multi-Band Dipole Data Compendium",CU('gup/gup5.html')],
- hpar:['Cebik: Handling Parallel Feedlines',CU('gup/gup31.html')],
- par:['Cebik: When and Which Parallel Feedline to Use',CU('gup/gup32.html')],
- along:['Cebik: What Happens Along a Length of Feedline',CU('gup/gup13.html')],
- swr:['Cebik: SWR, Feedlines, and Reactance, Part 1: Dipole Samples',CU('trans/x.html')],
- vang:['Cebik: Multi-Band Inverted-V',CU('wire/vang.html')],
- arrlDip:['ARRL: Single Band Dipoles','https://www.arrl.org/single-band-dipoles'],
- resHW:['Cebik: The Resonant Half-Wavelength Center-Fed Antenna',CU('gup/gup2.html')],
- high:['Cebik: How High Is My Antenna?',CU('wire/high.html')],
- ivp:['Cebik: A Collection of Inverted-Vee Patterns',CU('gup/gup30.html')],
- cut:['Cebik: Cutting Formulas',CU('wire/cut.html')],
- aa5tb:['AA5TB: The End Fed Half Wave Antenna','https://aa5tb.com/efha.html'],
- mmQrp:['MM0OPX: Small Transformer, BIG Performance (QRP 49:1; parts list and PCB files linked under the video)','https://www.youtube.com/watch?v=ri4Q-eJ9l8s'],
- mm100:['MM0OPX: Best Ferrite Core for a 100 W End Fed Half Wave (49:1, measured)','https://www.youtube.com/watch?v=Xe0wvbOQeok'],
- mmWind:['MM0OPX: How to Wind an End Fed Half Wave Autotransformer','https://www.youtube.com/watch?v=dgk0HtOuE0I'],
- mmBet:['MM0OPX: Can the Best 100 W End Fed Half Wave Get Any Better?','https://www.youtube.com/watch?v=8SHvOE8dV3w'],
- mmLoss:['MM0OPX: End Fed Half Wave Transformers, Are They as Good as We Think?','https://www.youtube.com/watch?v=nZ-G4hJCTSM'],
- mmIL:['MM0OPX: How to Measure Insertion Loss of an EFHW Transformer','https://www.youtube.com/watch?v=TZjY2Jim7fY'],
- mm80:['MM0OPX: 80 m on a 66 ft EFHW with a 110 µH loading coil','https://www.youtube.com/watch?v=lRoxlW0Hx-g'],
- va3blv:['VA3BLV: A Better EFHW Transformer? (100 W autotransformer vs the MM0OPX design, measured)','https://va3blv.netlify.app/posts/better-efhw'],
- mmDb:['MM0OPX: 9 Months Using a Doublet Antenna, The Reality','https://www.youtube.com/watch?v=TmTzZHocIe8'],
- mmDl:['MM0OPX: I Built a 20 m Delta Loop for DX, Full DIY Build','https://www.youtube.com/watch?v=BopklP4DnBU'],
- invl:['Cebik: A 1/2 Wavelength Inverted-L Multi-Band Antenna Data Compendium',CU('gup/gup25.html')],
- cp:['Cebik: Counterpoises, Capacity Hats, and Suspected Feedline Radiation',CU('gp/cp-th.html')],
- n6lf1:['N6LF: Ground Systems, Part 1 (QEX 2009)',N6+'QEX%20Jan-Feb%202009%20ground%20systems%20part%201.pdf'],
- n6lf2:['N6LF: Ground Systems, Part 2: radials on and in the ground, measured (QEX 2009)',N6+'QEX%20Jan-Feb%202009%20Ground%20systems%20part-2.pdf'],
- n6lf6:['N6LF: Ground Systems, Part 6: verticals on 30 to 15 m (QEX 2009)',N6+'QEX%20Nov-Dec%202009%20ground%20systems%20part-6.pdf'],
- gp4:['Cebik: Ground Planes, Part 4: Down to Earth Verticals',CU('gp/gp4.html')],
- vdgp:['Cebik: Vertical Dipoles and Ground Planes',CU('gp/vdgp.html')],
- vd30:['Cebik: A Vertical Doublet for 30-10 Meters',CU('gp/v20.html')],
- gnds:['Cebik: Differentiating Among Many Types of Grounds',CU('gup/gup27.html')],
- ir:['Cebik: The Insulated Radial Question',CU('gp/ir.html')],
- hloop:['Cebik: Horizontal Wire Loops: How Big? How High? What Shape?',CU('wire/horloop.html')],
- hl:['Cebik: All-Band Use of Horizontal-Plane Loops',CU('wire/hl.html')],
- n6hs:['N6LF: Using the Half-Square Antenna for Low-Band DXing',N6+'Antenna%20compendium%20V5%201996%20Low-band%20halfsquare%20array.pdf'],
- scv4:['Cebik: SCVs Part 4: The Open-Ended Cousins (half-squares)',CU('scv/scv4.html')],
- hs:['Cebik: Half-Square on 2 Meters, Part 1',CU('vhf/hs.html')],
- ka1:['K8DDB: A 20 Meter Half Square for QRP Portable','https://www.qsl.net/ka1ddb/20meterhalfsquare.html'],
- ldk:['SOTABEAMS: Linked Dipole Kit instructions (PDF)','https://sotabeams.co.uk/content/LDK%20Instructions.pdf'],
- sbld:['SOTABEAMS: What is a linked dipole?','https://sotabeams.co.uk/linked-dipoles'],
- arrlRW:['ARRL: Random Wires','https://www.arrl.org/random-wires'],
- unun9:['LX2SM: Building a 9:1 unun on an FT240-43 core','https://www.qsl.net/l/lx2sm/html/unun_9-1.html'],
- scv2:['Cebik: SCVs Part 2: The Delta Branch',CU('scv/scv2.html')],
- vdelt:['Cebik: All-Band Use of Vertical-Plane Deltas',CU('scv/vdelt.html')],
- va40:['Cebik: Screening 40-Meter Vertical Arrays',CU('wire/40va.html')],
- g0kya:['G0KYA: The Rybakov 806 Vertical','https://g0kya.blogspot.com/2009/02/rybakov-vertical.html'],
- ve5rev:['VE5REV: Rybakov build, with WSPR tests of counterpoises','https://jrschultz.github.io/VE5REV/posts/Rybakov'],
- beam:['Cebik: What Can We Expect from a 2-Element Beam? (series)',CU('yagi/beam.html')],
- beam2:['Cebik: The Full-Size 2-Element Yagi',CU('yagi/beam2.html')],
- kjPer:['KJ6ER: PERformer quarter-wave vertical plans (PDF)','https://bit.ly/KJ6ERPERformer'],
- kjQst:['QST, September 2025: the PERformer article','https://drive.google.com/file/d/1f92KK3ltct3s_QUKYpH5Wnw2wfPhyQpq/view'],
- kjArr:['KJ6ER: PERformer parasitic array, September 2025 newsletter','https://bit.ly/KJ6ERNewsletter2509'],
- kjPh:['KJ6ER: PERformer phased array, October 2025 newsletter','https://bit.ly/KJ6ERNewsletter2510'],
- kjCh:['KJ6ER: Challenger plans (PDF)','https://bit.ly/KJ6ERChallenger'],
- kjChA:['KJ6ER: Challenger parasitic array, December 2025 newsletter','https://bit.ly/KJ6ERNewsletter2512'],
- kjMa:['KJ6ER: Marauder plans (PDF)','https://bit.ly/KJ6ERMarauder'],
- kjMa2:['KJ6ER: Marauder new revision, August 2026 newsletter','https://bit.ly/KJ6ERNewsletter2608'],
- kj:['KJ6ER antennas home page','https://kj6er.net/'],
- paDb:['Doublet designer on portable-antennas.com (NEC-4.2)',PAU('doublet.php')],
- paLd:['Linked-dipole designer on portable-antennas.com (NEC-4.2)',PAU('linkd.php')],
- paLd1:['Linked-dipole designer on portable-antennas.com: set it for one band to design a plain dipole',PAU('linkd.php')],
- paEf:['EFHW designer on portable-antennas.com (NEC-4.2)',PAU('efhw.php')],
- paV:['Vertical designer on portable-antennas.com (NEC-4.2)',PAU('vert.php')],
- paLp:['Horizontal loop designer on portable-antennas.com (NEC-4.2)',PAU('horizloop.php')],
- paHs:['Half-square designer on portable-antennas.com (NEC-4.2)',PAU('halfsqr.php')]};
+ abd:['Cebik: 10 Frequently Asked Questions about the All-Band Doublet',CU('wire/abd.html'),'Short answers on length, feed line and why the tuner is part of the antenna.'],
+ edu6:['Cebik: Introducing the "All-Band" Doublet',CU('edu/edu6.html'),'Beginner-level walk through how one center-fed wire covers many bands.'],
+ aledz:['Cebik: Suppose I Could Have Only One Wire Antenna',CU('edz/aledz.html'),'Why he picks a 44 ft doublet on ladder line for 40-10 m, and how its pattern stays broadside.'],
+ d44:["Cebik: The 44' Doublet as a 40-10 Meter Antenna",CU('gup/gup34.html'),'Band-by-band patterns and feed-point impedances for the 44 ft length.'],
+ d102:["Cebik: A 102' Center-Fed Multi-Band Dipole Data Compendium",CU('gup/gup6.html'),'Data tables for the classic 102 ft doublet on 80-10 m.'],
+ d135:["Cebik: A 135' Center-Fed Multi-Band Dipole Data Compendium",CU('gup/gup5.html'),'The same tables for 135 ft, the length for 80 m and up.'],
+ zs6bkw:['Cebik: The Almost-No-ATU ZS6BKW',CU('wire/g5rv3.html'),'The ZS6BKW length with a matching section: which bands match on coax and which still need a tuner.'],
+ txqBal:['G3TXQ: Tuner Balun, 4:1 or 1:1?','https://www.karinya.net/g3txq/tuner_balun/','Measured case for a 1:1 current balun between tuner and ladder line on a multiband doublet.'],
+ hpar:['Cebik: Handling Parallel Feedlines',CU('gup/gup31.html'),'Practical routing of ladder line: spacing from metal, twists, standoffs and entry.'],
+ par:['Cebik: When and Which Parallel Feedline to Use',CU('gup/gup32.html'),'When ladder line beats coax, and which impedance to pick.'],
+ along:['Cebik: What Happens Along a Length of Feedline',CU('gup/gup13.html'),'How impedance changes along the line, so you can see why feed length matters with a tuner.'],
+ swr:['Cebik: SWR, Feedlines, and Reactance, Part 1: Dipole Samples',CU('trans/x.html'),'Worked dipole examples of SWR and line loss on different feed lines.'],
+ vang:['Cebik: Multi-Band Inverted-V',CU('wire/vang.html'),'What drooping the legs of a doublet does to pattern and impedance.'],
+ arrlDip:['ARRL: Single Band Dipoles','https://www.arrl.org/single-band-dipoles','Basic construction: cutting, insulators, center connector and hanging it.'],
+ resHW:['Cebik: The Incredible Inedible Dipole',CU('gup/gup2.html'),'How a half-wave dipole\'s length, impedance, gain and pattern change with height.'],
+ dfit:['Cebik: Making a Dipole Fit the Space Available',CU('gup/gup4.html'),'Bent ends, inverted V and slopers: what each shortcut costs in gain and match.'],
+ high:['Cebik: How High Is My Antenna?',CU('wire/high.html'),'Height in wavelengths, and why the same mast is high on 10 m and low on 40 m.'],
+ ivp:['Cebik: A Collection of Inverted-Vee Patterns',CU('gup/gup30.html'),'Pattern plots for inverted Vs at different apex angles and heights.'],
+ cut:['Cebik: Cutting Formulas',CU('wire/cut.html'),'Why 468/f is only a starting point, and how to trim instead.'],
+ aa5tb:['AA5TB: The End Fed Half Wave Antenna','https://aa5tb.com/efha.html','The best explanation of why an end-fed half-wave has a high feed impedance and how the match works.'],
+ k1rf:['K1RF: The End Fed Half Wave Antenna (slides, PDF)','https://www.w6ek.org/files/docs/Field-Days/Field-Day-2023/K1RF-End-Fed-Half-Wave.pdf','Club talk covering the 49:1 unun, counterpoise, choke and a homebrew build.'],
+ w8jiEF:['W8JI: End-fed vertical J-pole and horizontal Zepp','https://new.w8ji.com/end-fed-vertical-j-pole-and-horizontal-zepp/','Why end-feds need a counterpoise or choke, and how the coax can end up radiating.'],
+ mmQrp:['MM0OPX: Small Transformer, BIG Performance (QRP 49:1)','https://www.youtube.com/watch?v=ri4Q-eJ9l8s','A small 49:1 build for QRP, with the parts list and PCB files linked under the video.'],
+ mm100:['MM0OPX: Best Ferrite Core for a 100 W End Fed Half Wave (49:1, measured)','https://www.youtube.com/watch?v=Xe0wvbOQeok','Bench tests of cores at 100 W, so you can pick one that doesn\'t overheat.'],
+ mmWind:['MM0OPX: How to Wind an End Fed Half Wave Autotransformer','https://www.youtube.com/watch?v=dgk0HtOuE0I','Step-by-step winding of the transformer.'],
+ mmBet:['MM0OPX: Can the Best 100 W End Fed Half Wave Get Any Better?','https://www.youtube.com/watch?v=8SHvOE8dV3w','Refinements to the 100 W design, measured.'],
+ mmLoss:['MM0OPX: End Fed Half Wave Transformers, Are They as Good as We Think?','https://www.youtube.com/watch?v=nZ-G4hJCTSM','Measured transformer loss, band by band.'],
+ mmIL:['MM0OPX: How to Measure Insertion Loss of an EFHW Transformer','https://www.youtube.com/watch?v=TZjY2Jim7fY','The back-to-back method to measure your own transformer.'],
+ mm80:['MM0OPX: 80 m on a 66 ft EFHW with a 110 µH loading coil','https://www.youtube.com/watch?v=lRoxlW0Hx-g','An add-on coil that puts a 40 m EFHW on 80 m.'],
+ va3blv:['VA3BLV: A Better EFHW Transformer?','https://va3blv.netlify.app/posts/better-efhw','A 100 W autotransformer measured against the MM0OPX design.'],
+ mmDb:['MM0OPX: 9 Months Using a Doublet Antenna, The Reality','https://www.youtube.com/watch?v=TmTzZHocIe8','Long-term on-air experience with a doublet and tuner.'],
+ mmDl:['MM0OPX: I Built a 20 m Delta Loop for DX, Full DIY Build','https://www.youtube.com/watch?v=BopklP4DnBU','A full build and on-air results from a 20 m delta loop.'],
+ invl:['Cebik: A 1/2 Wavelength Inverted-L Multi-Band Antenna Data Compendium',CU('gup/gup25.html'),'Data tables for an end-fed half-wave bent into an inverted L.'],
+ cp:['Cebik: Counterpoises, Capacity Hats, and Suspected Feedline Radiation',CU('gp/cp-th.html'),'What a short counterpoise does, and when the coax becomes part of the antenna.'],
+ n6lf1:['N6LF: Ground Systems, Part 1 (QEX 2009)',N6+'QEX%20Jan-Feb%202009%20ground%20systems%20part%201.pdf','Why ground loss matters for verticals, and how it was measured.'],
+ n6lf2:['N6LF: Ground Systems, Part 2 (QEX 2009)',N6+'QEX%20Jan-Feb%202009%20Ground%20systems%20part-2.pdf','Measured gain with 4 to 64 radials on and in the ground.'],
+ n6lf6:['N6LF: Ground Systems, Part 6: verticals on 30 to 15 m (QEX 2009)',N6+'QEX%20Nov-Dec%202009%20ground%20systems%20part-6.pdf','Measurements at higher HF, closer to portable bands.'],
+ n6lfE2:['N6LF: Verticals With Elevated Ground Systems, Part 2 (QEX 2012)','https://www.antennasbyn6lf.com/ARRL_articles/QEX%20May-Jun%202012%20Elevated%20Gnd%20Systems%20part%202.pdf','Measured elevated radials: current imbalance, radial voltage and multiband setups.'],
+ gp4:['Cebik: Ground Planes, Part 4: Down to Earth Verticals',CU('gp/gp4.html'),'Modeled ground-plane verticals close to the soil, and how the radials matter.'],
+ vdgp:['Cebik: Vertical Dipoles and Ground Planes',CU('gp/vdgp.html'),'A vertical dipole against a ground plane over the same soil.'],
+ vd30:['Cebik: A Vertical Doublet for 30-10 Meters',CU('gp/v20.html'),'A 33 ft vertical doublet on ladder line, with its feed-point table.'],
+ vd44:['Cebik: A Nearly All-Band Vertical Doublet',CU('gup/gup39.html'),'A 44 ft vertical wire, center fed, for 40-10 m when there is no room for a horizontal.'],
+ pba:['Cebik: The Pseudo-Brewster Angle Revisited (PDF)',CU('gp/pba.pdf'),'Why soil sets how low a vertical can radiate, and how the angle moves with ground and band.'],
+ gnds:['Cebik: Differentiating Among Many Types of Grounds',CU('gup/gup27.html'),'Safety ground, RF ground and the reflection ground are three different things.'],
+ ir:['Cebik: The Insulated Radial Question',CU('gp/ir.html'),'Does insulation on radials change their length or their loss?'],
+ mininec:['Cebik: Verticals: Using the MININEC Ground',CU('amod/amod37.html'),'Why simple ground models mislead for low verticals and radials, compared with Sommerfeld.'],
+ hloop:['Cebik: Horizontal Wire Loops: How Big? How High? What Shape?',CU('wire/horloop.html'),'How size, height and shape change a loop\'s pattern band by band.'],
+ hl:['Cebik: All-Band Use of Horizontal-Plane Loops',CU('wire/hl.html'),'Feeding one loop on many bands with ladder line and a tuner.'],
+ atl:['Cebik: Horizontally Polarized Large Wire Loops (Atlanticon 1999)',CU('fdim/atl1.html'),'His fuller study: loop size, shape, feed point and height, compared with a doublet.'],
+ n6hs:['N6LF: Using the Half-Square Antenna for Low-Band DXing',N6+'Antenna%20compendium%20V5%201996%20Low-band%20halfsquare%20array.pdf','How a half-square works and how feed point and height change it.'],
+ scv4:['Cebik: SCVs Part 4: The Open-Ended Cousins (half-squares)',CU('scv/scv4.html'),'Modeled half-squares and their relatives over real ground.'],
+ ka1:['K8DDB: A 20 Meter Half Square for QRP Portable','https://www.qsl.net/ka1ddb/20meterhalfsquare.html','A practical portable 20 m build with dimensions and on-air notes.'],
+ ldk:['SOTABEAMS: Linked Dipole Kit instructions (PDF)','https://sotabeams.co.uk/content/LDK%20Instructions.pdf','A complete portable build, from center to link insulators.'],
+ sbld:['SOTABEAMS: What is a linked dipole?','https://sotabeams.co.uk/linked-dipoles','The idea in one page: open or close links to change band.'],
+ paLink:['Practical Antennas: A Link Dipole','https://practicalantennas.com/designs/dipole/a-link-dipole/','Construction, link hardware and practical tips, plus an off-center variant.'],
+ narLd:['Northumbria ARC: Linked Dipole Build Project','https://narclub.co.uk/page/linked-dipole-build-project-instructions','A club build sheet for a light 40/20 m linked dipole, up to 20 W.'],
+ arrlRW:['ARRL: Random Wires','https://www.arrl.org/random-wires','What a random wire needs: a tuner at the feed, a counterpoise and care with RF.'],
+ ab3ap:['AB3AP: End-fed Antenna Lengths','https://copland.udel.edu/~mm/ham/randomWire/','Picking wire lengths that avoid hard-to-match impedances, with NEC SWR plots.'],
+ rsgbEF:['RSGB: End-fed wire antennas','https://rsgb.org/main/get-started-in-amateur-radio/antennas/end-fed-wire-antennas/','Beginner guide to end-fed wires: lengths, earthing and trade-offs.'],
+ unun9:['LX2SM: Building a 9:1 unun on an FT240-43 core','https://www.qsl.net/l/lx2sm/html/unun_9-1.html','Step-by-step 9:1 build on a common core.'],
+ scv2:['Cebik: SCVs Part 2: The Delta Branch',CU('scv/scv2.html'),'Vertical delta loops: feed points, shapes and what each does to the pattern.'],
+ vdelt:['Cebik: All-Band Use of Vertical-Plane Deltas',CU('scv/vdelt.html'),'Running one delta on several bands with a tuner.'],
+ va40:['Cebik: Screening 40-Meter Vertical Arrays',CU('wire/40va.html'),'2- and 3-element vertical arrays compared side by side over the same ground.'],
+ ao11:['Cebik: From Two to One (Antenna Options 11)',CU('ao/ao11.html'),'Ways to turn a two-way pattern into one-way: parasitic, phased and reflector methods.'],
+ g0kya:['G0KYA: The Rybakov 806 Vertical','https://g0kya.blogspot.com/2009/02/rybakov-vertical.html','A build and on-air report, with notes on the 4:1 and radials.'],
+ ve5rev:['VE5REV: Rybakov build, with WSPR tests of counterpoises','https://jrschultz.github.io/VE5REV/posts/Rybakov','WSPR comparisons of counterpoise choices.'],
+ beam:['Cebik: What Can We Expect from a 2-Element Beam?',CU('yagi/beam.html'),'Realistic gain and front-to-back for two-element beams.'],
+ beam2:['Cebik: The Full-Size 2-Element Yagi',CU('yagi/beam2.html'),'The full-size reference that compact beams are measured against.'],
+ mox:['Cebik: The Moxon Rectangle: A Review',CU('moxon/mox20.html'),'The compact two-element beam the Marauder is closest to.'],
+ moxv:['Cebik: HF Vertically-Oriented Moxon Rectangles',CU('moxon/moxv.html'),'A Moxon turned vertical, with elevation patterns at different heights.'],
+ moxgen:['Cebik: Designing Moxon Rectangles by Equation and by Model',CU('moxon/moxgen.html'),'Equations to size a Moxon for any band and wire.'],
+ kjPer:['KJ6ER: PERformer quarter-wave vertical plans (PDF)','https://bit.ly/KJ6ERPERformer','Full plans for a raised vertical with two elevated radials.'],
+ kjQst:['QST, September 2025: the PERformer article','https://drive.google.com/file/d/1f92KK3ltct3s_QUKYpH5Wnw2wfPhyQpq/view','The published article on the PERformer.'],
+ kjArr:['KJ6ER: PERformer parasitic array, September 2025 newsletter','https://bit.ly/KJ6ERNewsletter2509','Two PERformers as driven element and reflector.'],
+ kjPh:['KJ6ER: PERformer phased array, October 2025 newsletter','https://bit.ly/KJ6ERNewsletter2510','Two PERformers fed in phase: a related design, not the one modeled here.'],
+ kjCh:['KJ6ER: Challenger plans (PDF)','https://bit.ly/KJ6ERChallenger','The designer\'s plans, with dimensions for every band.'],
+ kjChA:['KJ6ER: Challenger parasitic array, December 2025 newsletter','https://bit.ly/KJ6ERNewsletter2512','Two Challengers as a beam: a related design, not modeled here.'],
+ kjMa:['KJ6ER: Marauder plans (PDF)','https://bit.ly/KJ6ERMarauder','The designer\'s plans, with the per-band dimensions this model uses.'],
+ kjMa2:['KJ6ER: Marauder new revision, August 2026 newsletter','https://bit.ly/KJ6ERNewsletter2608','Changes in the latest revision.'],
+ kj:['KJ6ER antennas home page','https://kj6er.net/','All of KJ6ER\'s designs, plans and newsletters.'],
+ tld:['AC6LA: TLDetails','https://ac6la.com/tldetails1.html','Free program that shows loss and SWR for about 100 real feed lines.'],
+ atuLoss:['Cebik: ATUs, Delta, and Tuner Losses',CU('gup/gup14.html'),'How much a tuner loses, and why it grows with the mismatch it has to fix.'],
+ txqChk:['G3TXQ: Common-mode chokes','https://www.karinya.net/g3txq/chokes/','Measured chokes, and why a resistive choke is safer than a reactive one.'],
+ paDb:['Doublet designer on portable-antennas.com (NEC-4.2)',PAU('doublet.php'),'Try your own doublet length and height in the browser.'],
+ paLd:['Linked-dipole designer on portable-antennas.com (NEC-4.2)',PAU('linkd.php'),'Work out link positions for your bands.'],
+ paLd1:['Dipole designer on portable-antennas.com (NEC-4.2)',PAU('linkd.php'),'Use the linked-dipole designer set to one band.'],
+ paEf:['EFHW designer on portable-antennas.com (NEC-4.2)',PAU('efhw.php'),'Try your own end-fed length, shape and height.'],
+ paV:['Vertical designer on portable-antennas.com (NEC-4.2)',PAU('vert.php'),'Try radial count, height and soil for a vertical.'],
+ paLp:['Horizontal loop designer on portable-antennas.com (NEC-4.2)',PAU('horizloop.php'),'Try your own loop size and height.'],
+ paHs:['Half-square designer on portable-antennas.com (NEC-4.2)',PAU('halfsqr.php'),'Try your own half-square size and height.']};
+/* per antenna: rec = start here [key, why]; build / und (understand it) / meas (measurements and field tests) / rel (related designs) */
 const REF={
- doublet:{rec:['abd','The quickest answers to the doublet questions everyone asks: which length, which feed line, and why a tuner is part of the antenna.'],build:['hpar','paDb'],und:['abd','edu6','d44','d102','d135','par','vang'],field:['mmDb']},
- dipole:{rec:['arrlDip','How to cut, hang and trim a resonant dipole, the antenna every other one here is measured against.'],build:['arrlDip','cut','paLd1'],und:['resHW','high','ivp','swr'],field:[]},
- efhw:{rec:['mm100','Almost everyone feeds an EFHW with a 49:1 transformer. MM0OPX bench-tests the cores and windings, so you can build one that runs 100 W without cooking.'],build:['mmQrp','mmWind','mm100','mmBet','paEf'],und:['mmLoss','mmIL','va3blv','aa5tb','invl','cp'],field:['mm80']},
- vdipole:{rec:['vd30','Cebik\'s vertical doublet: why a 20 m-size wire hung vertically covers 30 to 10 m at low angles, with the feed-point impedances and the tuner setup.'],build:['vd30'],und:['vdgp','gnds'],field:[]},
- efhwv:{rec:['mmQrp','The same 49:1 transformer idea at the bottom of a vertical wire. MM0OPX shows a small, efficient one you can build cheaply.'],build:['mmQrp','mmWind','mm100','mmBet','paEf'],und:['mmLoss','mmIL','va3blv','aa5tb','invl','cp'],field:[]},
- vertical:{rec:['n6lf2','Real measurements of how many radials you need, on and above the ground. This page\'s on-ground radial model is calibrated to them.'],build:['kjPer','kjQst','paV'],und:['gp4','vdgp','gnds','ir'],field:['n6lf1','n6lf2','n6lf6']},
- loop:{rec:['hloop','How size, height and shape change a horizontal loop\'s pattern, band by band.'],build:['paLp'],und:['hloop','hl','par'],field:[]},
- halfsquare:{rec:['n6hs','Why a half-square beats a low dipole at DX angles, and how feed point and height choices change it.'],build:['paHs'],und:['n6hs','scv4','hs'],field:['ka1']},
- linked:{rec:['ldk','A complete portable linked dipole build, from balun to link insulators.'],build:['ldk','paLd'],und:['sbld','resHW','cut'],field:[]},
- efrw:{rec:['arrlRW','What a random wire needs to work: a tuner at the feed point, a counterpoise, and care with RF in the shack.'],build:['unun9'],und:['arrlRW','cp','along'],field:[]},
- delta:{rec:['scv2','Cebik\'s survey of vertical delta loops: feed points, shapes and what each does to the pattern.'],build:['cut'],und:['scv2','vdelt','gnds'],field:['mmDl']},
- array:{rec:['va40','How 2- and 3-element vertical arrays compare when modeled side by side over the same ground.'],build:['kjArr','kjPh','kj'],und:['va40','gp4'],field:[]},
- rybakov:{rec:['ve5rev','A portable Rybakov build with WSPR tests of which counterpoise actually helps.'],build:['ve5rev'],und:['g0kya','gp4','gnds'],field:['ve5rev']},
- challenger:{rec:['kjCh','The designer\'s own plans, with dimensions for every band.'],build:['kjCh','kjChA','kj'],und:['vdgp','gp4'],field:[]},
- marauder:{rec:['kjMa','The designer\'s own plans, with the per-band dimensions this model is built from.'],build:['kjMa','kjMa2','kj'],und:['beam','beam2'],field:[]}};
-const REFX={feed:['Feed lines and SWR',['hpar','par','along','swr']]};
+ doublet:{rec:['aledz','Cebik on why a 44 ft doublet on ladder line is the one wire antenna he would keep, and how it covers 40-10 m.'],build:['hpar','txqBal','paDb'],und:['abd','edu6','d44','d102','d135','par','vang'],meas:['mmDb'],rel:['zs6bkw']},
+ dipole:{rec:['resHW','Cebik\'s clear guide to the half-wave dipole: how length, impedance, gain and pattern change with height.'],build:['arrlDip','cut','paLd1'],und:['dfit','high','ivp','swr'],meas:[],rel:[]},
+ efhw:{rec:['aa5tb','The best explanation of how an end-fed half-wave works and why it needs a high-ratio match.'],build:['mm100','mmQrp','mmWind','mmBet','k1rf','paEf'],und:['w8jiEF','mmLoss','cp'],meas:['mmIL','va3blv'],rel:['mm80']},
+ vdipole:{rec:['vd30','Cebik\'s vertical doublet: why a 20 m-size wire hung vertically covers 30 to 10 m at low angles, with the feed-point table.'],build:['vd30','vd44'],und:['vdgp','pba','va40','gnds'],meas:[],rel:[]},
+ efhwv:{rec:['vdgp','Cebik compares a vertical half-wave with a ground plane over the same soil: the core trade-off for this antenna.'],build:['mmQrp','mmWind','mm100','paV'],und:['aa5tb','w8jiEF','pba','cp'],meas:['mmLoss','va3blv'],rel:['kj']},
+ vertical:{rec:['n6lf2','Real measurements of how many radials you need on the ground. This site\'s on-ground radial model is calibrated to them.'],build:['kjPer','kjQst','paV'],und:['gp4','pba','vdgp','gnds','ir'],meas:['n6lf1','n6lf2','n6lf6','n6lfE2'],rel:[]},
+ loop:{rec:['hloop','How size, height and shape change a horizontal loop\'s pattern, band by band.'],build:['paLp'],und:['atl','hl','par'],meas:[],rel:[]},
+ halfsquare:{rec:['ka1','A practical portable 20 m half-square with dimensions. Read Cebik\'s SCVs Part 4 next for the theory.'],build:['ka1','paHs'],und:['scv4','n6hs'],meas:[],rel:['delta']},
+ linked:{rec:['ldk','A complete portable linked dipole build, from balun to link insulators.'],build:['ldk','paLink','narLd','paLd'],und:['sbld','resHW','cut'],meas:[],rel:[]},
+ efrw:{rec:['arrlRW','What a random wire needs to work: a tuner at the feed point, a counterpoise, and care with RF in the shack.'],build:['unun9','ab3ap'],und:['rsgbEF','cp','along'],meas:[],rel:[]},
+ delta:{rec:['scv2','Cebik\'s survey of vertical delta loops: feed points, shapes and what each does to the pattern.'],build:['cut'],und:['scv2','vdelt','gnds'],meas:['mmDl'],rel:['halfsquare']},
+ array:{rec:['va40','How 2- and 3-element vertical arrays compare when modeled side by side over the same ground.'],build:['kjArr','kj','paV'],und:['ao11','gp4'],meas:[],rel:['kjPh']},
+ rybakov:{rec:['ve5rev','A portable Rybakov build with WSPR tests of which counterpoise actually helps.'],build:['ve5rev','ab3ap'],und:['g0kya','gp4','gnds'],meas:['ve5rev'],rel:[]},
+ challenger:{rec:['kjCh','The designer\'s own plans, with dimensions for every band.'],build:['kjCh','kj'],und:['cp','w8jiEF','gp4'],meas:[],rel:['kjChA']},
+ marauder:{rec:['kjMa','The designer\'s own plans, with the per-band dimensions this model is built from.'],build:['kjMa','kjMa2','kj'],und:['mox','moxv','moxgen','beam'],meas:[],rel:[]}};
+/* topic groups for the reading page */
+const TOPICS=[
+ ['Ground and radials',['n6lf1','n6lf2','n6lf6','n6lfE2','pba','gp4','gnds','ir']],
+ ['Feed lines and SWR',['hpar','par','along','swr','tld']],
+ ['Baluns, ununs and chokes',['txqBal','txqChk','cp','w8jiEF','unun9']],
+ ['Tuners and matching',['atuLoss','abd','mmLoss']],
+ ['Modeling and its limits',['mininec','pba','high']]];
+const REFX={feed:['Feed lines and SWR',TOPICS[1][1]]};
 
 const LEN=(w,i)=>Math.hypot(w[i][3]-w[i][0],w[i][4]-w[i][1],w[i][5]-w[i][2])/0.3048;
 const META={
@@ -728,9 +760,9 @@ function renderAnt(){
   $('fPre').textContent=S.show==='maa'?F.maa:F.nec;$('showMaa').className=S.show==='maa'?'on':'';$('showNec').className=S.show==='nec'?'on':'';$('fMsg').textContent='';
   shareLink(F.maa).then(u=>{$('fSW').href=u});
   $('wvTitle').textContent=`${m.name} videos on the channel`;$('aVids').innerHTML=m.vids.length?m.vids.map(v=>`<a href="${vurl(v)}" target="_blank" rel="noopener">${esc(v.t)}</a>`).join(''):'<span class="mute">No video on this one yet.</span>';
-  const RF=REF[id]||{},lk=k=>`<a href="${LNK[k][1]}" target="_blank" rel="noopener">${esc(LNK[k][0])}</a>`;
+  const RF=REF[id]||{},lk=k=>`<a href="${LNK[k][1]}" target="_blank" rel="noopener">${esc(LNK[k][0])}</a>${LNK[k][2]?`<span class="lnote">${esc(LNK[k][2])}</span>`:''}`,rk=k=>META[k]?`<a href="#${k}">${esc(META[k].name)}</a><span class="lnote">Modeled here; compare it on its own page.</span>`:lk(k);
   $('aRec').innerHTML=RF.rec?`<div class="k">Recommended reading</div>${lk(RF.rec[0])}<p class="mute">${esc(RF.rec[1])}</p>`:'';
-  $('aRefs').innerHTML=[['Build it',RF.build],['Understand it',RF.und],['Field experience',RF.field]].filter(x=>x[1]&&x[1].length).map(([h,ks])=>`<h3 style="margin-top:18px">${h}</h3><div class="vids">${ks.map(lk).join('')}</div>`).join('');
+  $('aRefs').innerHTML=[['Build it',RF.build],['Understand it',RF.und],['Measurements and field tests',RF.meas],['Related designs',RF.rel]].filter(x=>x[1]&&x[1].length).map(([h,ks])=>`<h3 style="margin-top:18px">${h}</h3><div class="vids refs">${ks.map(h==='Related designs'?rk:lk).join('')}</div>`).join('');
 }
 function files(id,s,g){
   const f=BF[S.abnd],T=LINES[s.f.line],B=BAL[s.f.bal],nm=`K5OHY ${META[id].name} - `+D[id].opts.map(o=>optLabel(o,s.o[o.k])).join(', ');
@@ -758,8 +790,11 @@ async function saveFile(kind){
   S.show=kind;renderAnt();try{await navigator.clipboard.writeText(data);$('fMsg').textContent=`Saving isn't available here, so the text was copied. Paste it into ${name}.`}catch(e){$('fMsg').textContent=`Copy the text below into a file named ${name}.`}
 }
 function renderReading(){
-  const li=(t,ks)=>`<li><b>${esc(t)}</b>${[...new Set(ks)].map(k=>`<a style="display:block" href="${LNK[k][1]}" target="_blank" rel="noopener">${esc(LNK[k][0])}</a>`).join('')}</li>`;
-  $('readList').innerHTML=IDS.map(id=>{const F=REF[id]||{};return li(META[id].name,[F.rec&&F.rec[0],...(F.build||[]),...(F.und||[]),...(F.field||[])].filter(Boolean));}).join('')+li(REFX.feed[0],REFX.feed[1]);
+  const one=k=>META[k]?`<a href="#${k}">${esc(META[k].name)}</a><span class="lnote">Modeled here.</span>`:`<a href="${LNK[k][1]}" target="_blank" rel="noopener">${esc(LNK[k][0])}</a>${LNK[k][2]?`<span class="lnote">${esc(LNK[k][2])}</span>`:''}`;
+  const grp=(h,ks)=>ks&&ks.length?`<div class="rgrp"><i>${h}</i>${[...new Set(ks)].map(one).join('')}</div>`:'';
+  $('readList').innerHTML=IDS.map(id=>{const F=REF[id]||{},seen=new Set();const u=ks=>(ks||[]).filter(k=>!seen.has(k)&&seen.add(k));
+    return `<li><b><a href="#${id}">${esc(META[id].name)}</a></b>`+grp('Start here',u(F.rec?[F.rec[0]]:[]))+grp('Build it',u(F.build))+grp('Understand it',u(F.und))+grp('Measurements and field tests',u(F.meas))+grp('Related',u(F.rel))+'</li>';}).join('');
+  $('readTopics').innerHTML=TOPICS.map(([t,ks])=>`<li><b>${esc(t)}</b>${grp('',ks)}</li>`).join('');
 }
 
 
