@@ -340,8 +340,7 @@ const REF={
  doublet:{rec:['abd','The quickest answers to the doublet questions everyone asks: which length, which feed line, and why a tuner is part of the antenna.'],build:['hpar','paDb'],und:['abd','edu6','d44','d102','d135','par','vang'],field:['mmDb']},
  dipole:{rec:['arrlDip','How to cut, hang and trim a resonant dipole, the antenna every other one here is measured against.'],build:['arrlDip','cut','paLd1'],und:['resHW','high','ivp','swr'],field:[]},
  efhw:{rec:['mm100','Almost everyone feeds an EFHW with a 49:1 transformer. MM0OPX bench-tests the cores and windings, so you can build one that runs 100 W without cooking.'],build:['mmQrp','mmWind','mm100','mmBet','paEf'],und:['mmLoss','mmIL','va3blv','aa5tb','invl','cp'],field:['mm80']},
- vdipole:{rec:['vdgp','Cebik models vertical dipoles against ground-plane verticals at different heights: why a vertical dipole needs no radials and how height above ground changes it.'],build:['vd30'],und:['vdgp','gnds'],field:[]},
- vdoublet:{rec:['vd30','The original article: why a 20 m-size wire hung vertically covers 30 to 10 m at low angles, with the feed-point impedances and the tuner setup.'],build:['vd30'],und:['vdgp','gnds'],field:[]},
+ vdipole:{rec:['vd30','Cebik\'s vertical doublet: why a 20 m-size wire hung vertically covers 30 to 10 m at low angles, with the feed-point impedances and the tuner setup.'],build:['vd30'],und:['vdgp','gnds'],field:[]},
  efhwv:{rec:['mmQrp','The same 49:1 transformer idea at the bottom of a vertical wire. MM0OPX shows a small, efficient one you can build cheaply.'],build:['mmQrp','mmWind','mm100','mmBet','paEf'],und:['mmLoss','mmIL','va3blv','aa5tb','invl','cp'],field:[]},
  vertical:{rec:['n6lf2','Real measurements of how many radials you need, on and above the ground. This page\'s on-ground radial model is calibrated to them.'],build:['kjPer','kjQst','paV'],und:['gp4','vdgp','gnds','ir'],field:['n6lf1','n6lf2','n6lf6']},
  loop:{rec:['hloop','How size, height and shape change a horizontal loop\'s pattern, band by band.'],build:['paLp'],und:['hloop','hl','par'],field:[]},
@@ -369,12 +368,9 @@ const META={
  efhwv:{name:'Vertical end-fed half-wave',short:'About 33 ft of wire straight up a 10 m pole, with a 49:1 at the bottom. No tuner on 20 and 10 m.',sup:'1 pole (33 ft)',feed:{line:'rg8x',len:25,bal:'49:1'},bals:['49:1'],
   vids:[],reads:['cp','gnds'],
   geo:(o,w)=>{const L=w?Math.hypot(w[1][3]-w[1][0],w[1][4]-w[1][1],w[1][5]-w[1][2])/0.3048:33;return `${L.toFixed(1)} ft of 18 AWG straight up, cut for the best SWR on 20 and 10 m, fed ${o.fh} ft up with a 3 ft counterpoise. A 20 m half-wave is ¾ wave on 15 m, so 17, 15 and 12 m need the tuner`}},
- vdipole:{name:'Vertical dipole',short:'A half-wave dipole hung straight down from a pole, trimmed for each band from 20 to 10 m. No radials; the coax leaves sideways.',sup:'1 pole (40 ft)',feed:{line:'rg8x',len:50,bal:'1:1 choke'},bals:['1:1 choke'],
-  vids:[],reads:['vdgp','vd30','gnds'],
-  geo:(o,w)=>{const L=w?(LEN(w,0)+LEN(w,1)+LEN(w,2)):33;return `${L.toFixed(1)} ft of 14 AWG hanging straight down, trimmed to resonance on ${bname(S.abnd)}, bottom end ${o.bottom} ft up (top at ${(o.bottom+L).toFixed(0)} ft), over ${gName(GNDS.filter(x=>x[0]===o.gnd).map(x=>[x[3]])[0])}. Run the coax straight out sideways for 15 ft or more so it doesn't couple to the antenna`}},
- vdoublet:{name:'Vertical doublet',short:'L.B. Cebik\'s 30 to 10 m vertical: a 33 ft wire hung straight down, center fed with ladder line and a tuner.',sup:'1 pole (40 ft)',feed:{line:'ll450',len:50,bal:'1:1'},bals:['1:1','4:1'],
+ vdipole:{name:'Vertical dipole / doublet',short:'A wire hung straight down from a pole, fed in the middle, 30 to 10 m. Cut it to a half-wave for one band on coax, or use one length with ladder line and a tuner (Cebik\'s vertical doublet is 33 ft).',sup:'1 pole (40 ft)',feed:{line:'rg8x',len:50,bal:'1:1 choke'},bals:['1:1 choke','1:1','4:1'],
   vids:[],reads:['vd30','vdgp','gnds'],
-  geo:(o,w)=>`33 ft of 14 AWG hanging straight down (a 20 m dipole), bottom end ${o.bottom} ft up (top at ${o.bottom+33} ft), fed in the middle with ladder line run out sideways to a tuner, over ${gName(GNDS.filter(x=>x[0]===o.gnd).map(x=>[x[3]])[0])}. Cebik's version has the bottom at 10 ft`},
+  geo:(o,w)=>{const L=w?(LEN(w,0)+LEN(w,1)+LEN(w,2)):33,g=gName(GNDS.filter(x=>x[0]===o.gnd).map(x=>[x[3]])[0]);return o.len==='res'?`${L.toFixed(1)} ft of 14 AWG hanging straight down, trimmed to resonance on ${bname(S.abnd)} and fed with coax, bottom end ${o.bottom} ft up (top at ${(o.bottom+L).toFixed(0)} ft), over ${g}. Run the coax straight out sideways for 15 ft or more so it doesn't couple to the antenna`:`${o.len} ft of 14 AWG hanging straight down, bottom end ${o.bottom} ft up (top at ${o.bottom+o.len} ft), fed in the middle with ladder line run out sideways to a tuner, over ${g}.`+(o.len===33?' This is L.B. Cebik\'s vertical doublet (he put the bottom at 10 ft)':'')}},
  vertical:{name:'Quarter-wave vertical',short:'A quarter-wave whip over radials, trimmed for any band from 40 to 10 m, raised or on the ground.',sup:'1 tripod or stake',feed:{line:'rg8x',len:25,bal:'1:1 choke'},bals:['1:1 choke'],
   vids:[YT('Rjgcs5Z56as','Quarter-Wave Vertical Antenna Explained: Theory, Setup & How to Add Gain'),YT('pHmapk7EF-A','What Makes a Good Portable Vertical Antenna? 4 Verticals Compared'),YT('R1ZzjqHnc4E','Dipole vs Vertical for DX: Why Ground Matters')],reads:['gp4','vdgp','ir','gnds'],
   geo:(o,w)=>{const L=i=>w&&w[i]?(Math.hypot(w[i][3]-w[i][0],w[i][4]-w[i][1],w[i][5]-w[i][2])/0.3048).toFixed(1):'?',wh=w?(+L(1)+1.64).toFixed(1):'?';return (o.base?`${wh} ft whip trimmed to resonance, base at ${o.base} ft, ${o.nrad} radials of ${L(2)} ft sloping down to stakes`:`${wh} ft whip trimmed to resonance, on the ground, ${o.nrad} radials of ${L(2)} ft lying on the soil`)+`, over ${gName(GNDS.filter(x=>x[0]===o.gnd).map(x=>[x[3]])[0])}`+(o.base?'':'. NEC-2 can\'t model wires on or in the soil, so these radials sit 6 mm up: the height at which NEC-2 matches N6LF\'s field measurements of radials lying on the ground (QEX 2009, 40 m: 4, 8, 16, 32 radials measured 90, 52, 41, 38 Ω; this model gives 96, 57, 44, 40 Ω)')}},
@@ -411,7 +407,7 @@ const LINES={ll600:{n:'600 Ω open-wire line',z0:600,vf:0.95,k1:0.118,k2:0,bal:t
 const BAL={'1:1':{r:1,db:0.1},'4:1':{r:4,db:0.3},'1:1 choke':{r:1,db:0.05},'49:1':{r:49,db:0.7},'9:1':{r:9,db:0.5},'2:1':{r:2,db:0.15},'hairpin':{r:0.44,db:0.1}};
 const BF={'80m':3.6,'60m':5.35,'40m':7.15,'30m':10.12,'20m':14.15,'17m':18.1,'15m':21.2,'12m':24.94,'10m':28.4};
 const BORDER=['80m','60m','40m','30m','20m','17m','15m','12m','10m'];
-const SHAPE={invv:'Inverted V',flat:'Flat',sloper:'Sloper',invl:'Inverted L',apex:'¼ wave down from apex',ground:'On the ground',raised:'Raised 3.5 ft',corner:'Bottom corner',bottom:'Bottom center',square:'Square (4 supports)',triangle:'Triangle (3 supports)',poor:'Poor',avg:'Average',good:'Good',salt:'Salt water'};
+const SHAPE={res:'Half-wave, trimmed for the band',invv:'Inverted V',flat:'Flat',sloper:'Sloper',invl:'Inverted L',apex:'¼ wave down from apex',ground:'On the ground',raised:'Raised 3.5 ft',corner:'Bottom corner',bottom:'Bottom center',square:'Square (4 supports)',triangle:'Triangle (3 supports)',poor:'Poor',avg:'Average',good:'Good',salt:'Salt water'};
 const GNDS=[['poor','Poor','sand, rock, dry ground',5,1],['avg','Average','typical yards and fields',13,5],['good','Good','rich farmland, wet soil',20,30],['salt','Salt water','on the beach or a boat',81,5000]];
 const gName=g=>{const e=g&&GNDS.find(x=>x[3]===g[0]);return !e?'average ground':e[0]==='salt'?'salt water':e[1].toLowerCase()+' ground';};
 const IDS=Object.keys(META);
@@ -436,11 +432,12 @@ const DOCS={
 const PA={linked:'linkd.php',doublet:'doublet.php',dipole:'linkd.php',efhw:'efhw.php',vertical:'vert.php',loop:'horizloop.php',halfsquare:'halfsqr.php'};
 const PRESETS={doublet:[['Window line to a 1:1 balun at the tuner',{line:'ll450',bal:'1:1'}],['Window line to a 4:1 balun at the tuner',{line:'ll450',bal:'4:1'}]],loop:[['Ladder line to a tuner',{line:'ll450',bal:'1:1'}],['4:1 balun at the loop, coax to the radio',{line:'rg8x',bal:'4:1'}]]};
 const ALLB=['80m','60m','40m','30m','20m','17m','15m','12m','10m'];
-const RES={dipole:ALLB,halfsquare:['20m'],vertical:['40m','30m','20m','17m','15m','12m','10m'],efhw:['40m','20m','15m','10m'],linked:ALLB,delta:['20m'],array:['20m','17m','15m','12m','10m'],challenger:['20m','17m','15m','12m','10m'],marauder:['20m','17m','15m','12m','10m'],efhwv:['20m','10m'],vdipole:['20m','17m','15m','12m','10m']};
+const RES={dipole:ALLB,halfsquare:['20m'],vertical:['40m','30m','20m','17m','15m','12m','10m'],efhw:['40m','20m','15m','10m'],linked:ALLB,delta:['20m'],array:['20m','17m','15m','12m','10m'],challenger:['20m','17m','15m','12m','10m'],marauder:['20m','17m','15m','12m','10m'],efhwv:['20m','10m'],vdipole:(o)=>o.len==='res'};
+const isRes=(id,b,o)=>{const R=RES[id];return typeof R==='function'?R(o):!!(R&&R.includes(b));};
 const HORIZ=new Set(['doublet','dipole','loop','linked']);
 const HK={linked:'apex',efrw:'top',doublet:'apex',dipole:'h',efhw:'top',loop:'h',halfsquare:'top'};
 function cmpSetup(id,hv,b='20m'){if(hv==='mine')return setup(id);const s=dflt(id);if(HK[id])s.o[HK[id]]=+hv;s.f.len=+hv+20;return s;}
-function m2(id,s){return D[id].opts.map(q=>{const v=s.o[q.k],t=optLabel(q,v,false);return q.k==='base'?(v?`raised ${v} ft`:'on the ground'):q.k==='nrad'?`${v} radials`:q.k==='gnd'?(v==='salt'?'salt water':t.toLowerCase()+' ground'):q.k==='shape'?t.replace(/^./,ch=>ch.toLowerCase()):q.label.toLowerCase()+' '+t;}).join(', ');}
+function m2(id,s){return D[id].opts.map(q=>{const v=s.o[q.k],t=optLabel(q,v,false);return v==='res'?'half-wave trimmed for the band':q.k==='base'?(v?`raised ${v} ft`:'on the ground'):q.k==='nrad'?`${v} radials`:q.k==='gnd'?(v==='salt'?'salt water':t.toLowerCase()+' ground'):q.k==='shape'?t.replace(/^./,ch=>ch.toLowerCase()):q.label.toLowerCase()+' '+t;}).join(', ');}
 function dflt(id){const o={};D[id].opts.forEach(q=>o[q.k]=q.dflt);return {o,f:Object.assign({},META[id].feed)};}
 const key=o=>Object.keys(o).sort().map(k=>o[k]).join('|');
 const geo=(id,o)=>D[id].geos[key(o)];
@@ -469,7 +466,7 @@ function system(id,s,b){
   const g=geo(id,s.o),r=g&&g.b[b];if(!r)return null;
   const T=LINES[s.f.line],B=BAL[s.f.bal]||BAL['1:1'],eb=10**(-B.db/10),L=s.f.len*0.3048;let Z=C(r.Z[0],r.Z[1]),el;
   /* resonant designs are trimmed in the field to about 1:1, so feed them as matched; keep the modeled mismatch for the record */
-  const res=RES[id]&&RES[id].includes(b)&&!s.f.asm,raw=res?swr(div(C(r.Z[0],r.Z[1]),C(B.r))):null;if(res)Z=C(B.r*T.z0,0);
+  const res=isRes(id,b,s.o)&&!s.f.asm,raw=res?swr(div(C(r.Z[0],r.Z[1]),C(B.r))):null;if(res)Z=C(B.r*T.z0,0);
   if(T.bal){const q=line(Z,BF[b],L,T);el=q.eff;Z=div(q.Z,C(B.r));}
   else{Z=div(Z,C(B.r));const q=line(Z,BF[b],L,T);el=q.eff;Z=q.Z;}
   const sw=swr(Z),et=!res&&sw>1.5?ltuner(Z):1;if(et==null)return null;const fe=et*eb*el,sh=dB(fe);
@@ -593,7 +590,7 @@ function renderCompare(fresh){
   drawEl($('cEl'),[{A:A.elA,B:A.elB,c:COL[0],label:`${META[a].name} ${fmt(pk(A))}`},{A:B.elA,B:B.elB,c:COL[1],label:`${META[c].name} ${fmt(pk(B))}`}]);$('cAzT').textContent=`Azimuth at ${S.ang}°, both antennas`;const azS=x=>{const sh=x.elA[0]-x.r.elA[0];return azCut(x.r,S.ang).map(v=>v+sh);};drawAz($('cAz'),[{az:azS(A),c:COL[0],label:META[a].name},{az:azS(B),c:COL[1],label:META[c].name}]);
 }
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.cs)return;const st=CS[t.dataset.cs].s,[g,k]=t.dataset.k.split('.'),id=CS[t.dataset.cs].id;
-  if(g==='o'){const q=D[id].opts.find(x=>x.k===k);st.o[k]=q.vals.find(v=>String(v)===t.value);}else st.f[k]=k==='len'?+t.value:t.value;
+  if(g==='o'){const q=D[id].opts.find(x=>x.k===k);st.o[k]=q.vals.find(v=>String(v)===t.value);vFeed(id,k,st.o[k],st);}else st.f[k]=k==='len'?+t.value:t.value;
   $('cH').value='custom';renderCompare(false);});
 
 
@@ -601,10 +598,10 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.datase
 function cmpLink(){const p=new URLSearchParams();p.set('a',CS.A.id);p.set('b',CS.B.id);p.set('band',$('cBand').value);p.set('ang',S.ang);
   ['A','B'].forEach(sd=>{const st=CS[sd].s;Object.entries(st.o).forEach(([k,v])=>p.set(sd+'.o.'+k,v));['line','bal','len'].forEach(k=>{if(st.f[k]!=null)p.set(sd+'.f.'+k,st.f[k]);});});
   const base=/github\.io$|localhost|127\.0\.0\.1/.test(location.hostname)?location.origin+location.pathname:'https://k5ohy.github.io/antenna-bench/';return base+'#compare?'+p.toString();}
-function applyCmpLink(q){const p=new URLSearchParams(q),a=p.get('a'),c=p.get('b');if(!META[a]||!META[c]||!D[a]||!D[c])return;
+function applyCmpLink(q){const p=new URLSearchParams(q);['a','b'].forEach((x,i)=>{if(p.get(x)==='vdoublet'){p.set(x,'vdipole');const sd=i?'B':'A';if(!p.get(sd+'.o.len'))p.set(sd+'.o.len','33');}});const a=p.get('a'),c=p.get('b');if(!META[a]||!META[c]||!D[a]||!D[c])return;
   $('cA').value=a;$('cB').value=c;$('cH').value='custom';
   const mk=(sd,id)=>{const st=dflt(id);D[id].opts.forEach(q=>{const v=p.get(sd+'.o.'+q.k);if(v==null)return;const m=q.vals.find(x=>String(x)===v);if(m!==undefined)st.o[q.k]=m;});
-    const ln=p.get(sd+'.f.line');if(ln&&LINES[ln])st.f.line=ln;const bl=p.get(sd+'.f.bal');if(bl&&META[id].bals.includes(bl))st.f.bal=bl;const le=+p.get(sd+'.f.len');if(le>0&&le<=300)st.f.len=le;return {id,s:st};};
+    if(!p.get(sd+'.f.line'))vFeed(id,'len',st.o.len,st);const ln=p.get(sd+'.f.line');if(ln&&LINES[ln])st.f.line=ln;const bl=p.get(sd+'.f.bal');if(bl&&META[id].bals.includes(bl))st.f.bal=bl;const le=+p.get(sd+'.f.len');if(le>0&&le<=300)st.f.len=le;return {id,s:st};};
   CS.A=mk('A',a);CS.B=mk('B',c);
   const an=+p.get('ang');if([3,5,10,15,20,25,30].includes(an)){S.ang=an;syncAng();}
   const b=p.get('band');if(b&&BORDER.includes(b))$('cBand').innerHTML=`<option value="${b}" selected>${bname(b)}</option>`;}
@@ -626,7 +623,7 @@ function renderAnt(){
   $('aTiles').innerHTML=[[fmt(q.gmax),'dBi peak, '+bname(S.abnd)],[q.to+'°','takeoff angle'],[(-dB(q.rad)).toFixed(1)+' dB','lost before the sky'],[`${Math.round(q.r.Z[0])}<small style="font-size:20px"> ${q.r.Z[1]<0?'−':'+'} j${Math.abs(Math.round(q.r.Z[1]))}</small>`,'Ω at the feed point'],[q.tuner?'1.0:1':q.res?'≈1:1':q.swr.toFixed(1)+':1',q.tuner?`SWR at the radio after the tuner; the tuner sees ${q.swr>99?'99+':q.swr.toFixed(1)}:1`:q.res?`SWR as built and trimmed, no tuner (bare model: ${q.raw.toFixed(1)}:1)`:'SWR at the radio, no tuner needed']].map(([a,b])=>`<div class="tile"><b>${a}</b><span>${b}</span></div>`).join('');
   const gw=(g.wb&&g.wb[S.abnd])||g.w;sketch($('aSketch'),gw,true);$('aGeo').textContent=m.geo(s.o,gw)+(g.info&&g.info.ends!==undefined&&s.o.shape!=='flat'?`, ends at ${g.info.ends} ft.`:'.');
   const ae=document.activeElement;if(!(ae&&ae.dataset&&ae.dataset.sl))$('aOpts').innerHTML=D[id].opts.map(o=>o.vals.length>6?`<div><label>${esc(o.label)}: <b id="slv-${o.k}">${esc(optLabel(o,s.o[o.k]))}</b></label><input type="range" min="0" max="${o.vals.length-1}" step="1" value="${o.vals.indexOf(s.o[o.k])}" data-sl="${o.k}" aria-label="${esc(o.label)}"><div class="small mute" style="display:flex;justify-content:space-between"><span>${esc(optLabel(o,o.vals[0]))}</span><span>${esc(optLabel(o,o.vals[o.vals.length-1]))}</span></div></div>`:`<div><label>${esc(o.label)}</label><div class="chips" style="margin:0">${o.vals.map(v=>`<button class="${v===s.o[o.k]?'on':''}" data-ok="${o.k}" data-ov="${v}">${esc(optLabel(o,v))}</button>`).join('')}</div></div>`).join('');
-  $('aMatch').innerHTML=RES[id]&&RES[id].includes(S.abnd)?`<span class="mute small" style="align-self:center">Match:</span><button class="${s.f.asm?'':'on'}" data-asm="0">Trimmed to about 1:1, as built</button><button class="${s.f.asm?'on':''}" data-asm="1">As modeled, untrimmed (tuner if over 1.5:1)</button>`:'';
+  $('aMatch').innerHTML=isRes(id,S.abnd,setup(id).o)?`<span class="mute small" style="align-self:center">Match:</span><button class="${s.f.asm?'':'on'}" data-asm="0">Trimmed to about 1:1, as built</button><button class="${s.f.asm?'on':''}" data-asm="1">As modeled, untrimmed (tuner if over 1.5:1)</button>`:'';
   const pr=PRESETS[id];$('aPre').innerHTML=pr?'<span class="mute small" style="align-self:center">Feed it with:</span>'+pr.map((p,i)=>`<button class="${p[1].line===s.f.line&&p[1].bal===s.f.bal?'on':''}" data-pre="${i}">${esc(p[0])}</button>`).join(''):'';
   $('gBand').style.display=HORIZ.has(id)?'none':'';
   $('fLine').innerHTML=Object.entries(LINES).map(([k,t])=>`<option value="${k}" ${k===s.f.line?'selected':''}>${t.n}</option>`).join('');
@@ -703,7 +700,7 @@ function pba(er,mS,f){const x=18*mS/f;let best=90,bm=9;
   return best;}
 function renderGround(id,s,q){
   const b=S.abnd,f=BF[b],isV=D[id].opts.some(q=>q.k==='gnd'),cur=(geo(id,s.o).info||{}).gnd||[13,5];
-  $('gLead').innerHTML=`On ${bname(b)} with your setup, about <b>${(q.fe*(q.gnear+q.gfar)*100).toFixed(0)} W</b> of 100 W is absorbed by the ground: ${(q.fe*q.gnear*100).toFixed(0)} W close to the antenna and ${(q.fe*q.gfar*100).toFixed(0)} W where the signal reflects off the ground. `+(['vertical','rybakov','challenger','array','marauder'].includes(id)?'Close to a vertical, return current heats the soil around the base; radials cut this. The reflection loss happens farther out, right at the low angles, and only better soil or salt water helps there.':['efhwv','vdipole','vdoublet'].includes(id)?'This is a vertical with no radials, so nearly all of it is reflection loss farther out, right at the low angles. Only better soil or salt water helps there; raising the antenna a few feet helps a little.':!HORIZ.has(id)?'Part of it heats the soil close to the antenna, and that part shrinks as you go higher. The rest is lost where the signal reflects off the ground. Much of this antenna\'s low-angle signal is vertically polarized, so like a vertical it loses some of its low-angle signal there, and only better soil helps.':'For a horizontal antenna the reflection loss is signal going steeply down into the soil, so it costs high-angle gain, not low-angle DX: at low angles horizontal signals reflect almost perfectly. A low antenna also heats the soil right under it, and that part shrinks as you go higher.');
+  $('gLead').innerHTML=`On ${bname(b)} with your setup, about <b>${(q.fe*(q.gnear+q.gfar)*100).toFixed(0)} W</b> of 100 W is absorbed by the ground: ${(q.fe*q.gnear*100).toFixed(0)} W close to the antenna and ${(q.fe*q.gfar*100).toFixed(0)} W where the signal reflects off the ground. `+(['vertical','rybakov','challenger','array','marauder'].includes(id)?'Close to a vertical, return current heats the soil around the base; radials cut this. The reflection loss happens farther out, right at the low angles, and only better soil or salt water helps there.':['efhwv','vdipole'].includes(id)?'This is a vertical with no radials, so nearly all of it is reflection loss farther out, right at the low angles. Only better soil or salt water helps there; raising the antenna a few feet helps a little.':!HORIZ.has(id)?'Part of it heats the soil close to the antenna, and that part shrinks as you go higher. The rest is lost where the signal reflects off the ground. Much of this antenna\'s low-angle signal is vertically polarized, so like a vertical it loses some of its low-angle signal there, and only better soil helps.':'For a horizontal antenna the reflection loss is signal going steeply down into the soil, so it costs high-angle gain, not low-angle DX: at low angles horizontal signals reflect almost perfectly. A low antenna also heats the soil right under it, and that part shrinks as you go higher.');
   const head=`<thead><tr><th>Ground</th><th class="n">εr</th><th class="n">Conductivity</th><th class="n">PBA on ${bname(b)}</th>${isV?`<th class="n">This vertical at ${S.ang}°</th><th class="n">Antenna power lost to ground</th>`:''}</tr></thead>`;
   const rows=GNDS.map(([k,n,d,er,ms])=>{let x='';
     if(isV){const z=system(id,{o:Object.assign({},s.o,{gnd:k}),f:s.f},b);x=z?`<td class="n">${fmt(z.gA)} dBi</td><td class="n">${((z.gnear+z.gfar)*100).toFixed(0)}%</td>`:'<td></td><td></td>';}
@@ -746,7 +743,7 @@ document.querySelectorAll('svg.chart').forEach(svg=>{
 
 /* ---------- routing and events ---------- */
 function route(keep){
-  let h=location.hash.slice(1)||'home';if(h.startsWith('compare?')){if(D)applyCmpLink(h.slice(8));h='compare';}
+  let h=location.hash.slice(1)||'home';if(h==='vdoublet'){h='vdipole';const s=setup('vdipole');s.o.len=33;vFeed('vdipole','len',33,s);SET.vdipole=s;}if(h.startsWith('compare?')){if(D)applyCmpLink(h.slice(8));h='compare';}
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+h));
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
   if(META[h]){if(S.ant!==h){S.ant=h;S.abnd='20m';}$('v-ant').classList.add('on');renderAnt();if(!keep)scrollTo(0,0);}
@@ -754,7 +751,8 @@ function route(keep){
   else if(h==='start-here'){$('v-start-here').classList.add('on');if(!keep)scrollTo(0,0);}
   else{$('v-home').classList.add('on');renderHero();renderCards();renderTable();renderCompare();if(h==='compare'&&!keep)$('compare').scrollIntoView();}
 }
-function setO(k,v){const s=setup(S.ant);s.o[k]=v;if(S.ant==='efrw'&&k==='len'&&v>=71)s.o.shape='invl';   /* long random wires go up as an inverted L */
+const vFeed=(id,k,v,s)=>{if(id!=='vdipole'||k!=='len')return;Object.assign(s.f,v==='res'?{line:'rg8x',bal:'1:1 choke'}:{line:'ll450',bal:'1:1'});};
+function setO(k,v){const s=setup(S.ant);s.o[k]=v;vFeed(S.ant,k,v,s);if(S.ant==='efrw'&&k==='len'&&v>=71)s.o.shape='invl';   /* long random wires go up as an inverted L */
   SET[S.ant]=s;save();renderAnt();}
 const setF=(k,v)=>{const s=setup(S.ant);s.f[k]=v;SET[S.ant]=s;save();renderAnt();};
 document.addEventListener('click',e=>{

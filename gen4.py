@@ -406,10 +406,10 @@ design('challenger', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, op
 design('marauder', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=marauder_band)
 
-design('vdipole', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('bottom', 'Bottom end height', [3, 6, 10], 'ft', 6), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
-       build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=vdipole_band)
-design('vdoublet', bands=['30m', '20m', '17m', '15m', '12m', '10m'], opts=[('bottom', 'Bottom end height', [3, 6, 10], 'ft', 6), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
-       build=lambda o: (lambda r: (r[0], r[1], dict(r[2], gnd=o['gnd'])))(vdoublet(o['bottom'], 33)))
+design('vdipole', bands=['30m', '20m', '17m', '15m', '12m', '10m'], perband=True,
+       opts=[('len', 'Length', ['res', 22, 26, 33, 44], 'ft', 'res'), ('bottom', 'Bottom end height', [3, 6, 10], 'ft', 6), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
+       build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])),
+       bandbuild=lambda o, b: vdipole_band(o, b) if o['len'] == 'res' else vdoublet(o['bottom'], o['len']))
 def kv(v): return ('%d' % v if float(v).is_integer() else repr(v)) if isinstance(v, float) else str(v)   # match JavaScript String(v)
 def key(o): return '|'.join(kv(o[k]) for k in sorted(o))
 
