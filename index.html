@@ -352,6 +352,9 @@ const LNK={
  cp:['Cebik: Counterpoises, Capacity Hats, and Suspected Feedline Radiation',CU('gp/cp-th.html'),'What a short counterpoise does, and when the coax becomes part of the antenna.'],
  n6lf1:['N6LF: Ground Systems, Part 1 (QEX 2009)',N6+'QEX%20Jan-Feb%202009%20ground%20systems%20part%201.pdf','Why ground loss matters for verticals, and how it was measured.'],
  n6lf2:['N6LF: Ground Systems, Part 2 (QEX 2009)',N6+'QEX%20Jan-Feb%202009%20Ground%20systems%20part-2.pdf','Measured gain with 4 to 64 radials on and in the ground.'],
+ n6lf3:['N6LF: Ground Systems, Part 3 (QEX 2009)','https://www.antennasbyn6lf.com/ARRL_articles/QEX%20Mar-Apr%202009%20Ground%20systems%20part-3.pdf','Measured ground loss and radial layouts, continuing Parts 1 and 2.'],
+ txqUnun:['G3TXQ: Ununs','https://www.karinya.net/g3txq/unun/','Measured unun designs and losses, useful for random-wire and Rybakov feeds.'],
+ k3bc:['K3BC: The Half Square Antenna (QST, March 1974, PDF)','https://www.worldradiohistory.com/Archive-DX/QST/60s/QST-1974-03.pdf#page=13','The original article that introduced the half-square.'],
  n6lf6:['N6LF: Ground Systems, Part 6: verticals on 30 to 15 m (QEX 2009)',N6+'QEX%20Nov-Dec%202009%20ground%20systems%20part-6.pdf','Measurements at higher HF, closer to portable bands.'],
  n6lfE2:['N6LF: Verticals With Elevated Ground Systems, Part 2 (QEX 2012)','https://www.antennasbyn6lf.com/ARRL_articles/QEX%20May-Jun%202012%20Elevated%20Gnd%20Systems%20part%202.pdf','Measured elevated radials: current imbalance, radial voltage and multiband setups.'],
  gp4:['Cebik: Ground Planes, Part 4: Down to Earth Verticals',CU('gp/gp4.html'),'Modeled ground-plane verticals close to the soil, and how the radials matter.'],
@@ -413,21 +416,21 @@ const REF={
  efhw:{rec:['aa5tb','The best explanation of how an end-fed half-wave works and why it needs a high-ratio match.'],build:['mm100','mmQrp','mmWind','mmBet','k1rf','paEf'],und:['w8jiEF','mmLoss','cp'],meas:['mmIL','va3blv'],rel:['mm80']},
  vdipole:{rec:['vd30','Cebik\'s vertical doublet: why a 20 m-size wire hung vertically covers 30 to 10 m at low angles, with the feed-point table.'],build:['vd30','vd44'],und:['vdgp','pba','va40','gnds'],meas:[],rel:[]},
  efhwv:{rec:['vdgp','Cebik compares a vertical half-wave with a ground plane over the same soil: the core trade-off for this antenna.'],build:['mmQrp','mmWind','mm100','paV'],und:['aa5tb','w8jiEF','pba','cp'],meas:['mmLoss','va3blv'],rel:['kj']},
- vertical:{rec:['n6lf2','Real measurements of how many radials you need on the ground. This site\'s on-ground radial model is calibrated to them.'],build:['kjPer','kjQst','paV'],und:['gp4','pba','vdgp','gnds','ir'],meas:['n6lf1','n6lf2','n6lf6','n6lfE2'],rel:[]},
+ vertical:{rec:['n6lf2','Real measurements of how many radials you need on the ground. This site\'s on-ground radial model is calibrated to them.'],build:['kjPer','kjQst','paV'],und:['gp4','pba','vdgp','gnds','ir'],meas:['n6lf1','n6lf2','n6lf3','n6lf6','n6lfE2'],rel:[]},
  loop:{rec:['hloop','How size, height and shape change a horizontal loop\'s pattern, band by band.'],build:['paLp'],und:['atl','hl','par'],meas:[],rel:[]},
- halfsquare:{rec:['ka1','A practical portable 20 m half-square with dimensions. Read Cebik\'s SCVs Part 4 next for the theory.'],build:['ka1','paHs'],und:['scv4','n6hs'],meas:[],rel:['delta']},
+ halfsquare:{rec:['ka1','A practical portable 20 m half-square with dimensions. Read Cebik\'s SCVs Part 4 next for the theory.'],build:['ka1','paHs'],und:['scv4','n6hs','k3bc'],meas:[],rel:['delta']},
  linked:{rec:['ldk','A complete portable linked dipole build, from balun to link insulators.'],build:['ldk','paLink','narLd','paLd'],und:['sbld','resHW','cut'],meas:[],rel:[]},
- efrw:{rec:['arrlRW','What a random wire needs to work: a tuner at the feed point, a counterpoise, and care with RF in the shack.'],build:['unun9','ab3ap'],und:['rsgbEF','cp','along'],meas:[],rel:[]},
+ efrw:{rec:['arrlRW','What a random wire needs to work: a tuner at the feed point, a counterpoise, and care with RF in the shack.'],build:['unun9','txqUnun','ab3ap'],und:['rsgbEF','cp','along'],meas:[],rel:[]},
  delta:{rec:['scv2','Cebik\'s survey of vertical delta loops: feed points, shapes and what each does to the pattern.'],build:['cut'],und:['scv2','vdelt','gnds'],meas:['mmDl'],rel:['halfsquare']},
  array:{rec:['va40','How 2- and 3-element vertical arrays compare when modeled side by side over the same ground.'],build:['kjArr','kj','paV'],und:['ao11','gp4'],meas:[],rel:['kjPh']},
- rybakov:{rec:['ve5rev','A portable Rybakov build with WSPR tests of which counterpoise actually helps.'],build:['ve5rev','ab3ap'],und:['g0kya','gp4','gnds'],meas:['ve5rev'],rel:[]},
+ rybakov:{rec:['ve5rev','A portable Rybakov build with WSPR tests of which counterpoise actually helps.'],build:['ve5rev','txqUnun','ab3ap'],und:['g0kya','gp4','gnds'],meas:['ve5rev'],rel:[]},
  challenger:{rec:['kjCh','The designer\'s own plans, with dimensions for every band.'],build:['kjCh','kj'],und:['cp','w8jiEF','gp4'],meas:[],rel:['kjChA']},
  marauder:{rec:['kjMa','The designer\'s own plans, with the per-band dimensions this model is built from.'],build:['kjMa','kjMa2','kj'],und:['mox','moxv','moxgen','beam'],meas:[],rel:[]}};
 /* topic groups for the reading page */
 const TOPICS=[
- ['Ground and radials',['n6lf1','n6lf2','n6lf6','n6lfE2','pba','gp4','gnds','ir']],
+ ['Ground and radials',['n6lf1','n6lf2','n6lf3','n6lf6','n6lfE2','pba','gp4','gnds','ir']],
  ['Feed lines and SWR',['hpar','par','along','swr','tld']],
- ['Baluns, ununs and chokes',['txqBal','txqChk','cp','w8jiEF','unun9']],
+ ['Baluns, ununs and chokes',['txqBal','txqChk','txqUnun','cp','w8jiEF','unun9']],
  ['Tuners and matching',['atuLoss','abd','mmLoss']],
  ['Modeling and its limits',['mininec','pba','high']]];
 const REFX={feed:['Feed lines and SWR',TOPICS[1][1]]};
