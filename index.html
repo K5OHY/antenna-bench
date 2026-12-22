@@ -429,6 +429,7 @@ const REF={
  moxon:{rec:['mox','Cebik\'s review of the Moxon: where it came from, what it does over ground, and dimensions for wire and tubing.'],build:['moxgen','mox'],und:['beam','beam2','moxv'],meas:[],rel:['marauder']},
  wyagi:{rec:['beam','Cebik on what a two-element beam can and can\'t do: realistic gain, front-to-back and feed impedance as spacing shrinks.'],build:[],und:['beam','beam2','ao11'],meas:[],rel:['moxon']},
  hexbeam:{rec:['mox','A hex beam is a Moxon-style two-element beam on each band, nested together. Cebik\'s Moxon review explains how each band works.'],build:[],und:['mox','beam','txqChk'],meas:[],rel:['moxon','wyagi']},
+ bird:{rec:['beam2','The bird Yagi is a three-element Yagi with bent parasitic elements. Cebik\'s full-size Yagi article is the reference to judge it against.'],build:[],und:['beam','beam2','ao11'],meas:[],rel:['wyagi','moxon']},
  marauder:{rec:['kjMa','The designer\'s own plans, with the per-band dimensions this model is built from.'],build:['kjMa','kjMa2','kj'],und:['mox','moxv','moxgen','beam'],meas:[],rel:[]}};
 /* topic groups for the reading page */
 const TOPICS=[
@@ -496,7 +497,11 @@ const META={
     const bm=(xmax-xmin)/0.3048;return `${o.nel} elements on ${o.boom==='ideal'?`a full-size ${fi(bm)}`:`${o.boom===8?'an':'a'} ${o.boom} ft`} boom at ${o.h} ft, set for ${bname(S.abnd)}${o.boom==='ideal'?` (${o.nel===2?'0.15':'0.3'} λ)`:''}. Elements are ${o.shape==='vee'?'whips rising about 35° from the hub, like the SaVVy':'straight, two telescoping whips or tubes from a center mount'}. Driven ${fi(Dr)} tip to tip (about ${fi(Dr/2)} per whip); ${R?`reflector ${fi(R)}`:''}${R&&Di?'; ':''}${Di?`director ${fi(Di)}`:''}. Coax through a choke at the driven element. The feed point runs about 15 to 60 Ω depending on band and boom; on the low ones a hairpin brings it to about 50 Ω`}},
  hexbeam:{name:'Hex beam (6-band broadband)',short:'JN1GLB\'s broadband hex: five two-element wire beams nested on one set of spreaders, one feed line, 20 to 10 m.',sup:'1 mast + hex spreader kit',feed:{line:'rg8x',len:50,bal:'1:1 choke'},bals:['1:1 choke','1:1'],
   vids:[],reads:[],
-  geo:(o,w)=>`JN1GLB's 6-band broadband hex (6 m left out), from K5OHY's MMANA file, at ${o.h} ft. Each band is a W-shaped driver and a reflector on spreaders about 10.6 ft long; the drivers join down the center post, one coax feed at the top. NEC-2 can't model the file's 1 mm twin-wire post, so the post is modeled as 100 Ω line and each driver's tips were trimmed once for resonance. The .maa uses a wire post instead`}};
+  geo:(o,w)=>`JN1GLB's 6-band broadband hex (6 m left out), from K5OHY's MMANA file, at ${o.h} ft. Each band is a W-shaped driver and a reflector on spreaders about 10.6 ft long; the drivers join down the center post, one coax feed at the top. NEC-2 can't model the file's 1 mm twin-wire post, so the post is modeled as 100 Ω line and each driver's tips were trimmed once for resonance. The .maa uses a wire post instead`},
+ bird:{name:'Bird Yagi (G4ZU)',short:'A three-element wire beam where the director and reflector are V\'s folded back toward the driven element: full-size gain on a shorter, narrower frame. One band per build, 20 to 10 m.',sup:'1 mast + boom and spreaders',feed:{line:'rg8x',len:50,bal:'1:1 choke'},bals:['1:1 choke','1:1'],
+  vids:[],reads:[],
+  geo:(o,w)=>{if(!w)return `Bird Yagi at ${o.h} ft`;const fi=x=>{const t=Math.round(x*12);return `${Math.floor(t/12)} ft ${t%12} in`},Dr=LEN(w,0)+LEN(w,1)+LEN(w,2),bm=(Math.max(...w.map(v=>v[0]))-Math.min(...w.map(v=>v[0])))/0.3048;
+    return `G4ZU bird Yagi from K5OHY's 10 m MMANA file, scaled to ${bname(S.abnd)}, flat at ${o.h} ft, 14 AWG. Driven ${fi(Dr)} tip to tip, fed in the middle through a choke (about 50 Ω). Director: two ${fi(LEN(w,3))} arms from the front of the ${fi(bm)} boom, angled back toward the driven element. Reflector: two ${fi(LEN(w,5))} arms from the back end, angled forward`}}};
 const LINES={ll600:{n:'600 Ω open-wire line',z0:600,vf:0.95,k1:0.118,k2:0,bal:true},ll450:{n:'450 Ω window line',z0:400,vf:0.91,k1:0.175,k2:0,bal:true},ll300:{n:'300 Ω window line',z0:272,vf:0.88,k1:0.5,k2:0,bal:true},
  rg8x:{n:'RG-8X coax',z0:50,vf:0.78,k1:1.1595,k2:0.00688,sw:'RG-8X'},rg58:{n:'RG-58 coax',z0:50,vf:0.66,k1:1.3138,k2:0.02874,sw:'RG-58'},
  rg213:{n:'RG-213 coax',z0:50,vf:0.66,k1:0.6455,k2:0.006926,sw:'RG-213'},lmr400:{n:'LMR-400 coax',z0:50,vf:0.85,k1:0.3897,k2:0.001279,sw:'LMR-400'}};
@@ -528,11 +533,11 @@ const DOCS={
 const PA={linked:'linkd.php',doublet:'doublet.php',dipole:'linkd.php',efhw:'efhw.php',vertical:'vert.php',loop:'horizloop.php',halfsquare:'halfsqr.php'};
 const PRESETS={doublet:[['Window line to a 1:1 balun at the tuner',{line:'ll450',bal:'1:1'}],['Window line to a 4:1 balun at the tuner',{line:'ll450',bal:'4:1'}]],loop:[['Ladder line to a tuner',{line:'ll450',bal:'1:1'}],['4:1 balun at the loop, coax to the radio',{line:'rg8x',bal:'4:1'}]]};
 const ALLB=['80m','60m','40m','30m','20m','17m','15m','12m','10m'];
-const RES={dipole:ALLB,halfsquare:['20m'],vertical:['40m','30m','20m','17m','15m','12m','10m'],efhw:['40m','20m','15m','10m'],linked:ALLB,delta:['20m'],array:['20m','17m','15m','12m','10m'],challenger:['20m','17m','15m','12m','10m'],marauder:['20m','17m','15m','12m','10m'],moxon:['20m','17m','15m','12m','10m'],efhwv:['20m','10m'],vdipole:(o)=>o.len==='res'};
+const RES={dipole:ALLB,halfsquare:['20m'],vertical:['40m','30m','20m','17m','15m','12m','10m'],efhw:['40m','20m','15m','10m'],linked:ALLB,delta:['20m'],array:['20m','17m','15m','12m','10m'],challenger:['20m','17m','15m','12m','10m'],marauder:['20m','17m','15m','12m','10m'],moxon:['20m','17m','15m','12m','10m'],bird:['20m','17m','15m','12m','10m'],efhwv:['20m','10m'],vdipole:(o)=>o.len==='res'};
 const isRes=(id,b,o)=>{const R=RES[id];return typeof R==='function'?R(o):!!(R&&R.includes(b));};
-const GROUPS=[['Wire antennas',['doublet','dipole','linked','loop','efhw','efrw','delta']],['Verticals',['vertical','vdipole','efhwv','rybakov','challenger']],['Directional',['wyagi','moxon','hexbeam','halfsquare','array','marauder']]];
-const HORIZ=new Set(['doublet','dipole','loop','linked','moxon','wyagi','hexbeam']);
-const HK={hexbeam:'h',moxon:'h',wyagi:'h',linked:'apex',efrw:'top',doublet:'apex',dipole:'h',efhw:'top',loop:'h',halfsquare:'top'};
+const GROUPS=[['Wire antennas',['doublet','dipole','linked','loop','efhw','efrw','delta']],['Verticals',['vertical','vdipole','efhwv','rybakov','challenger']],['Directional',['wyagi','moxon','hexbeam','bird','halfsquare','array','marauder']]];
+const HORIZ=new Set(['doublet','dipole','loop','linked','moxon','wyagi','hexbeam','bird']);
+const HK={bird:'h',hexbeam:'h',moxon:'h',wyagi:'h',linked:'apex',efrw:'top',doublet:'apex',dipole:'h',efhw:'top',loop:'h',halfsquare:'top'};
 function cmpSetup(id,hv,b='20m'){if(hv==='mine')return setup(id);const s=dflt(id);if(HK[id])s.o[HK[id]]=+hv;s.f.len=+hv+20;return s;}
 function m2(id,s){return D[id].opts.map(q=>{const v=s.o[q.k],t=optLabel(q,v,false);return v==='res'?'half-wave trimmed for the band':q.k==='base'?(v?`raised ${v} ft`:'on the ground'):q.k==='nrad'?`${v} radials`:q.k==='gnd'?(v==='salt'?'salt water':t.toLowerCase()+' ground'):q.k==='shape'?t.replace(/^./,ch=>ch.toLowerCase()):q.k==='mount'?t.toLowerCase()+' radials':q.label.toLowerCase()+' '+t;}).join(', ');}
 function dflt(id){const o={};D[id].opts.forEach(q=>o[q.k]=q.dflt);return {o,f:Object.assign({},META[id].feed)};}
@@ -794,6 +799,7 @@ const CUT={
  vertical:w=>{const r=w.filter(isVert),q=w.filter(v=>!isVert(v));return [['Radiator, from the feed point up',SUM(r)],[`Each radial (${q.length})`,q.length?WL(q[0]):0]];},
  halfsquare:w=>[['Total wire (two verticals and the top)',SUM(w)]],
  delta:w=>[['Loop, all the way round',SUM(w)]],
+ bird:w=>[['Driven element, tip to tip',SUM(w.slice(0,3))],['Each director arm (2)',WL(w[3])],['Each reflector arm (2)',WL(w[5])]],
  moxon:w=>[['Driven element, tail tip to tail tip',SUM(w.slice(0,5))],['Reflector, tail tip to tail tip',SUM(w.slice(5))]]};
 function renderCut(id,s,w){const f=CUT[id],rows=f&&f(w,s.o);if(!rows||!isRes(id,S.abnd,s.o)){$('aCut').innerHTML='';return;}
   const fi=x=>{const t=Math.round(x*12);return `${Math.floor(t/12)} ft ${t%12} in`};

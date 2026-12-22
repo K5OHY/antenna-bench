@@ -465,7 +465,27 @@ def hex_trim():
 def hex_band(o, band):
     w, ctr, tl = hex_wires(o['h'], hex_trim())
     return w, (ctr[0], 1), dict(tl=[list(t) for t in tl])
+# G4ZU "bird" Yagi, from K5OHY's 10 m MMANA file (28.15 MHz): straight driven dipole; director and reflector are V's whose apexes
+# sit on the boom ends and whose arms reach back toward the driven element. Scaled by wavelength to each band, driven trimmed to X = 0.
+BIRDT = {}
+def bird_w(f, h, kd):
+    s = 28.15 / f; z = h * FT; r = 8e-4; a = 2.496 * s * kd; g = G / 2
+    w = [W((0, -g, z), (0, g, z), r, n=1), W((0, g, z), (0, a, z), r), W((0, -g, z), (0, -a, z), r)]
+    for sg in (1, -1): w.append(W((2.5405 * s, 0, z), (0.794 * s, sg * 1.7465 * s, z), r))
+    for sg in (1, -1): w.append(W((-2.5405 * s, 0, z), (-0.6776 * s, sg * 1.8629 * s, z), r))
+    return w
+def bird_band(o, band):
+    f = BANDF[band]
+    if band not in BIRDT:
+        def X(k): return run(deck(bird_w(f, 30, k), f, (1, 1), rp=False))['Z'].imag
+        a, b = 0.97, 1.0; xa, xb = X(a), X(b)
+        for _ in range(8):
+            if abs(xb) < 1 or xb == xa: break
+            c = b - xb * (b - a) / (xb - xa); a, xa, b, xb = b, xb, c, X(c)
+        BIRDT[band] = b
+    return bird_w(f, o['h'], BIRDT[band]), (1, 1), {}
 DESIGNS = []
+
 
 def design(id, **kw): DESIGNS.append(dict(id=id, **kw))
 
@@ -510,6 +530,8 @@ design('wyagi', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[(
        build=lambda o: (None, (1, 1), {}), bandbuild=wyagi_band)
 design('hexbeam', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('h', 'Height', [10, 15, 20, 25, 30, 35, 40], 'ft', 30)],
        build=lambda o: (None, (1, 1), {}), bandbuild=hex_band)
+design('bird', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('h', 'Height', [10, 15, 20, 25, 30, 35, 40], 'ft', 30)],
+       build=lambda o: (None, (1, 1), {}), bandbuild=bird_band)
 def kv(v): return ('%d' % v if float(v).is_integer() else repr(v)) if isinstance(v, float) else str(v)   # match JavaScript String(v)
 def key(o): return '|'.join(kv(o[k]) for k in sorted(o))
 
@@ -539,6 +561,8 @@ for d in DESIGNS:
         res = {b: analyse(w, BANDF[b], ex, gp) for b in bands}
         return key(o), dict(w=pack(w), ex=list(ex), info=info, b=res)
     if d['id'] == 'hexbeam': hex_trim()
+    if d['id'] == 'bird':
+        for b in d['bands']: bird_band({'h': 30}, b)
     if d['id'] == 'marauder':
         for b in d['bands']: marauder_band({}, b)
     if d['id'] == 'wyagi':   # tune serially first so the worker threads share one cache
