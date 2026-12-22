@@ -462,7 +462,7 @@ const META={
   geo:(o,w)=>{const L=i=>w&&w[i]?(Math.hypot(w[i][3]-w[i][0],w[i][4]-w[i][1],w[i][5]-w[i][2])/0.3048).toFixed(1):'?',wh=w?(+L(1)+1.64).toFixed(1):'?';return (o.base?`${wh} ft whip trimmed to resonance, base at ${o.base} ft, ${o.nrad} radials of ${L(2)} ft sloping down to stakes`:`${wh} ft whip trimmed to resonance, on the ground, ${o.nrad} radials of ${L(2)} ft lying on the soil`)+`, over ${gName(GNDS.filter(x=>x[0]===o.gnd).map(x=>[x[3]])[0])}`+(o.base?'':'. NEC-2 can\'t model wires on or in the soil, so these radials sit 6 mm up: the height at which NEC-2 matches N6LF\'s field measurements of radials lying on the ground (QEX 2009, 40 m: 4, 8, 16, 32 radials measured 90, 52, 41, 38 Ω; this model gives 96, 57, 44, 40 Ω)')}},
  loop:{name:'Horizontal loop',short:'A full-wave flat loop: 140 ft of wire for 40 to 10 m, or 280 ft to add 80 m. Square or triangle, fed with ladder line and a tuner.',sup:'3 or 4 supports',feed:{line:'ll450',len:50,bal:'1:1'},bals:['1:1','4:1'],
   vids:[YT('x22FmEHIVPw','Horizontal Full-Wave Loop Antennas: Why I Built a 40m Loop'),YT('21W7lu5dmKo','Portable 40m Loop: Turning My Doublet Into a Horizontal Loop')],reads:['hloop','hl'],
-  geo:o=>`${o.size} ft ${o.shape}, ${(o.size/(o.shape==='square'?4:3)).toFixed(1)} ft per side at ${o.h} ft, fed at the middle of one side`},
+  geo:o=>`${o.size} ft ${o.shape}, ${(o.size/(o.shape==='square'?4:3)).toFixed(1)} ft per side at ${o.h} ft, fed ${o.feed==='corner'?'at a corner':'at the middle of one side'}`},
  halfsquare:{name:'20 m half-square',short:'Two vertical quarter-waves joined by a half-wave top wire: low-angle gain broadside.',sup:'2 masts',feed:{line:'rg8x',len:25,bal:'1:1 choke'},bals:['1:1 choke'],
   vids:[YT('4k77IYFNVjs','Half-Square Antenna: 3.6dBi and Low Takeoff Angle')],reads:['hs','bc'],
   geo:(o,w)=>{const L=i=>w?(Math.hypot(w[i][3]-w[i][0],w[i][4]-w[i][1],w[i][5]-w[i][2])/0.3048):0;return w?`${(L(0)+L(1)).toFixed(1)} ft verticals, ${L(2).toFixed(1)} ft top wire at ${o.top} ft, trimmed to resonance, fed at one top corner`:`Half-square, top wire at ${o.top} ft`}},
@@ -737,7 +737,7 @@ $('aShare').addEventListener('click',()=>{const u=antLink(),t=$('aShareTxt');t.v
 /* ---------- design page ---------- */
 const lcol=n=>/reflection/i.test(n)?'#c4a27a':/ground/i.test(n)?'#8a6b4e':/tuner/i.test(n)?'#f0d36a':/wire/i.test(n)?'#c9b8ff':/balun|transformer|choke/i.test(n)?'#ef6b5b':'#9b7fd1';
 const LAM={0.25:'¼ λ',0.375:'⅜ λ',0.5:'½ λ',0.625:'⅝ λ',0.75:'¾ λ',1:'1 λ'};
-const optLabel=(q,v,ft=true)=>q.k==='size'?`${v} ft (${v>=280?'80':'40'} m loop)`:q.k==='h'&&S.ant==='dipole'&&ft?`${v} ft (${(v*BF[S.abnd]/983.6).toFixed(2)} λ on ${bname(S.abnd)})`:q.k==='base'?(v===0?'On the ground':`Raised ${v} ft`):SHAPE[v]||(v+(q.unit?' '+q.unit:'')+(q.k==='len'&&v===93?' (ZS6BKW length)':''));
+const optLabel=(q,v,ft=true)=>q.k==='feed'&&q.vals.includes('side')?(v==='corner'?'At a corner':'Middle of a side'):q.k==='size'?`${v} ft (${v>=280?'80':'40'} m loop)`:q.k==='h'&&S.ant==='dipole'&&ft?`${v} ft (${(v*BF[S.abnd]/983.6).toFixed(2)} λ on ${bname(S.abnd)})`:q.k==='base'?(v===0?'On the ground':`Raised ${v} ft`):SHAPE[v]||(v+(q.unit?' '+q.unit:'')+(q.k==='len'&&v===93?' (ZS6BKW length)':''));
 function save(){}
 function renderAnt(){
   const id=S.ant,m=META[id],s=setup(id),g=geo(id,s.o);

@@ -182,11 +182,15 @@ def vtrim(base, nrad, f):
 def vertical_band(o, band):
     f = BANDF[band]; return vbuild(o['base'], o['nrad'], f, leg=vtrim(o['base'], o['nrad'], f))
 
-def loop40(h, size=140, shape='square'):
+def loop40(h, size=140, shape='square', feed='side'):
     # flat loop, 'size' ft of wire, fed at the middle of one side; square on 4 supports or equilateral triangle on 3
     z = h * FT; n = 4 if shape == 'square' else 3; s = size / n * FT
     if n == 4: c = [(0, 0, z), (s, 0, z), (s, s, z), (0, s, z)]
     else: c = [(0, 0, z), (s, 0, z), (s / 2, s * np.sqrt(3) / 2, z)]
+    if feed == 'corner':   # feed segment starts right at a corner (where most people put the feed, at a support)
+        P = [np.array(p, float) for p in c]; u = (P[1] - P[0]) / np.linalg.norm(P[1] - P[0]); p1 = P[0] + u * G
+        w = [W(tuple(P[0]), tuple(p1), n=1), W(tuple(p1), c[1])] + [W(c[i], c[(i + 1) % n]) for i in range(1, n)]
+        return w, (1, 1), {}
     w = [W((s / 2 - G / 2, 0, z), (s / 2 + G / 2, 0, z), n=1), W((s / 2 + G / 2, 0, z), c[1])]
     w += [W(c[i], c[(i + 1) % n]) for i in range(1, n)]
     w.append(W(c[0], (s / 2 - G / 2, 0, z)))
@@ -500,8 +504,8 @@ design('efhwv', bands=['20m', '17m', '15m', '12m', '10m'], opts=[('fh', 'Feed po
        build=lambda o: (lambda r: (r[0], r[1], dict(r[2], gnd=o['gnd'])))(efhwv_trim(o['fh'])))
 design('vertical', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('base', 'Mount', [0, 1, 4, 8], 'ft', 4), ('nrad', 'Radials', [2, 4, 8, 16, 32], '', 2), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=vertical_band)
-design('loop', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], extra80=280, extra80k='size', opts=[('size', 'Loop size', [140, 280], 'ft of wire', 140), ('shape', 'Shape', ['square', 'triangle'], '', 'square'), ('h', 'Height', [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60], 'ft', 40)],
-       build=lambda o: loop40(o['h'], o['size'], o['shape']))
+design('loop', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], extra80=280, extra80k='size', opts=[('size', 'Loop size', [140, 280], 'ft of wire', 140), ('shape', 'Shape', ['square', 'triangle'], '', 'square'), ('h', 'Height', [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60], 'ft', 40), ('feed', 'Feed point', ['side', 'corner'], '', 'side')],
+       build=lambda o: loop40(o['h'], o['size'], o['shape'], o['feed']))
 design('halfsquare', bands=['20m'], opts=[('top', 'Top wire height', [20, 25, 30, 35, 40, 45, 50], 'ft', 40)],
        build=lambda o: halfsquare_trim(o['top']))
 
