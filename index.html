@@ -62,7 +62,8 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;bo
 .vs td:first-child{white-space:normal}
 .rec{margin-top:16px;border-left:3px solid var(--cu2);padding:8px 0 8px 14px}.rec .k{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#a3b1aa}.rec a{display:block;font-weight:600;margin:2px 0 4px}.rec p{margin:0;font-size:15px}
 .reads{columns:2 340px;column-gap:32px;padding-left:0;list-style:none}
-.reads li{break-inside:avoid;margin:0 0 16px}.reads b{display:block;font-weight:600;margin-bottom:2px}.reads a{display:block}.lnote{display:block;color:#9aa89f;font-size:14px;margin:0 0 8px}.rgrp i{display:block;font-style:normal;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#f2a978;margin:8px 0 2px}.refs a+.lnote{margin-top:-2px}
+.reads li{break-inside:avoid;margin:0 0 16px}.cut{width:100%;margin-top:10px;font-size:14px;border-collapse:collapse}.cut th,.cut td{padding:3px 6px;border-bottom:1px solid #24342e;text-align:left}.cut .n{text-align:right}
+.reads b{display:block;font-weight:600;margin-bottom:2px}.reads a{display:block}.lnote{display:block;color:#9aa89f;font-size:14px;margin:0 0 8px}.rgrp i{display:block;font-style:normal;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#f2a978;margin:8px 0 2px}.refs a+.lnote{margin-top:-2px}
 .vids a{display:block;margin:4px 0}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
 .steps ol{padding-left:20px;margin:.4em 0}
@@ -137,7 +138,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
         <div class="tiles" id="aTiles"></div>
         <div class="rec" id="aRec"></div>
       </div>
-      <div class="box"><svg class="chart" id="aSketch" height="280" role="img" aria-label="Side view of the antenna"></svg><p class="small mute" id="aGeo" style="margin:6px 0 0"></p></div>
+      <div class="box"><svg class="chart" id="aSketch" height="280" role="img" aria-label="Side view of the antenna"></svg><p class="small mute" id="aGeo" style="margin:6px 0 0"></p><div id="aCut"></div></div>
     </div>
   </div></div>
 
@@ -736,7 +737,7 @@ function renderAnt(){
   renderGround(id,s,q);
   $('aCrumb').textContent=m.name;$('aName').textContent=m.name;$('aBlurb').textContent=m.short;
   $('aTiles').innerHTML=[[fmt(q.gmax),'dBi peak, '+bname(S.abnd)],[q.to+'°','takeoff angle'],[(-dB(q.rad)).toFixed(1)+' dB','total modeled loss'],[`${Math.round(q.r.Z[0])}<small style="font-size:20px"> ${q.r.Z[1]<0?'−':'+'} j${Math.abs(Math.round(q.r.Z[1]))}</small>`,'Ω at the feed point'],[q.tuner?'1.0:1':q.res?'≈1:1':q.swr.toFixed(1)+':1',q.tuner?`theoretical match after the tuner. The tuner sees ${q.swr>99?'99+':q.swr.toFixed(1)}:1 (${Math.round(q.zt.r)} ${q.zt.i<0?'−':'+'} j${Math.abs(Math.round(q.zt.i))} Ω)`+(q.swr>10?', more than many tuners can match':''):q.res?`assumed after trimming for best SWR in the field; untrimmed at resonance the model gives ${q.raw.toFixed(1)}:1`:'SWR at the radio, no tuner needed']].map(([a,b])=>`<div class="tile"><b>${a}</b><span>${b}</span></div>`).join('');
-  const gw=(g.wb&&g.wb[S.abnd])||g.w;sketch($('aSketch'),gw,true,g.ex);$('aGeo').textContent=m.geo(s.o,gw)+(g.info&&g.info.ends!==undefined&&s.o.shape!=='flat'?`, ends at ${g.info.ends} ft.`:'.');
+  const gw=(g.wb&&g.wb[S.abnd])||g.w;sketch($('aSketch'),gw,true,g.ex);$('aGeo').textContent=m.geo(s.o,gw)+(g.info&&g.info.ends!==undefined&&s.o.shape!=='flat'?`, ends at ${g.info.ends} ft.`:'.');renderCut(id,s,gw);
   const ae=document.activeElement;if(!(ae&&ae.dataset&&ae.dataset.sl))$('aOpts').innerHTML=D[id].opts.map(o=>o.vals.length>6?`<div><label>${esc(o.label)}: <b id="slv-${o.k}">${esc(optLabel(o,s.o[o.k]))}</b></label><input type="range" min="0" max="${o.vals.length-1}" step="1" value="${o.vals.indexOf(s.o[o.k])}" data-sl="${o.k}" aria-label="${esc(o.label)}"><div class="small mute" style="display:flex;justify-content:space-between"><span>${esc(optLabel(o,o.vals[0]))}</span><span>${esc(optLabel(o,o.vals[o.vals.length-1]))}</span></div></div>`:`<div><label>${esc(o.label)}</label><div class="chips" style="margin:0">${o.vals.map(v=>`<button class="${v===s.o[o.k]?'on':''}" data-ok="${o.k}" data-ov="${v}">${esc(optLabel(o,v))}</button>`).join('')}</div></div>`).join('');
   $('aMatch').innerHTML=isRes(id,S.abnd,setup(id).o)?`<span class="mute small" style="align-self:center">Match:</span><button class="${s.f.asm?'':'on'}" data-asm="0">Trimmed to about 1:1, as built</button><button class="${s.f.asm?'on':''}" data-asm="1">As modeled, untrimmed (tuner if over 1.5:1)</button>`:'';
   const pr=PRESETS[id];$('aPre').innerHTML=pr?'<span class="mute small" style="align-self:center">Feed it with:</span>'+pr.map((p,i)=>`<button class="${p[1].line===s.f.line&&p[1].bal===s.f.bal?'on':''}" data-pre="${i}">${esc(p[0])}</button>`).join(''):'';
@@ -777,6 +778,22 @@ function renderAnt(){
   $('aRec').innerHTML=RF.rec?`<div class="k">Recommended reading</div><a href="${LNK[RF.rec[0]][1]}" target="_blank" rel="noopener">${esc(LNK[RF.rec[0]][0])}</a><p class="mute">${esc(RF.rec[1])}</p>`:'';
   $('aRefs').innerHTML=[['Build it',RF.build],['Understand it',RF.und],['Measurements and field tests',RF.meas],['Related designs',RF.rel]].filter(x=>x[1]&&x[1].length).map(([h,ks])=>`<h3 style="margin-top:18px">${h}</h3><div class="vids refs">${ks.map(h==='Related designs'?rk:lk).join('')}</div>`).join('');
 }
+
+/* wire to cut, from the modeled geometry (bare 14 or 18 AWG); insulated wire is cut shorter because insulation slows the wave */
+const WL=v=>Math.hypot(v[3]-v[0],v[4]-v[1],v[5]-v[2])/0.3048,SUM=a=>a.reduce((x,v)=>x+WL(v),0),isVert=v=>Math.abs(v[0]-v[3])<1e-3&&Math.abs(v[1]-v[4])<1e-3;
+const CUT={
+ dipole:w=>[['Dipole, tip to tip',SUM(w)],['Each leg (from the center insulator)',SUM(w)/2]],
+ linked:w=>[['Dipole for this band, tip to tip',SUM(w)],['Each leg out to this band\'s link',SUM(w)/2]],
+ vdipole:(w,o)=>o.len==='res'?[['Dipole, tip to tip',SUM(w)],['Each half',SUM(w)/2]]:null,
+ efhw:w=>[['Radiator wire',SUM(w.slice(0,-1))],['Counterpoise',WL(w[w.length-1])]],
+ efhwv:w=>[['Radiator wire',SUM(w.slice(0,-1))],['Counterpoise',WL(w[w.length-1])]],
+ vertical:w=>{const r=w.filter(isVert),q=w.filter(v=>!isVert(v));return [['Radiator, from the feed point up',SUM(r)],[`Each radial (${q.length})`,q.length?WL(q[0]):0]];},
+ halfsquare:w=>[['Total wire (two verticals and the top)',SUM(w)]],
+ delta:w=>[['Loop, all the way round',SUM(w)]],
+ moxon:w=>[['Driven element, tail tip to tail tip',SUM(w.slice(0,5))],['Reflector, tail tip to tail tip',SUM(w.slice(5))]]};
+function renderCut(id,s,w){const f=CUT[id],rows=f&&f(w,s.o);if(!rows||!isRes(id,S.abnd,s.o)){$('aCut').innerHTML='';return;}
+  const fi=x=>{const t=Math.round(x*12);return `${Math.floor(t/12)} ft ${t%12} in`};
+  $('aCut').innerHTML=`<table class="cut"><thead><tr><th>Wire to cut, ${bname(S.abnd)}</th><th class="n">Bare wire</th><th class="n">Insulated (est.)</th></tr></thead><tbody>`+rows.map(([n,v])=>`<tr><td>${esc(n)}</td><td class="n">${fi(v)}</td><td class="n">${fi(v*0.97)}</td></tr>`).join('')+`</tbody></table><p class="small mute" style="margin:4px 0 0">Bare-wire lengths come from the model. Insulation slows the wave, so insulated wire resonates shorter: about 3% here, 2 to 5% depending on the insulation. Cut a little long, add the extra for wrapping at the insulators, and trim for best SWR.</p>`;}
 function files(id,s,g){
   const f=BF[S.abnd],T=LINES[s.f.line],B=BAL[s.f.bal],nm=`K5OHY ${META[id].name} - `+D[id].opts.map(o=>optLabel(o,s.o[o.k])).join(', ');
   const n=x=>(+x.toFixed(4)).toString();

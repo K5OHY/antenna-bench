@@ -456,7 +456,7 @@ design('vdipole', bands=['30m', '20m', '17m', '15m', '12m', '10m'], perband=True
        bandbuild=lambda o, b: vdipole_band(o, b) if o['len'] == 'res' else vdoublet(o['bottom'], o['len']))
 design('moxon', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('h', 'Height', [10, 15, 20, 25, 30, 35, 40], 'ft', 30)],
        build=lambda o: (None, (1, 1), {}), bandbuild=moxon_band)
-design('wyagi', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('nel', 'Elements', [2, 3], '', 2), ('boom', 'Boom', [6, 8], 'ft', 8), ('h', 'Height', [10, 15, 20, 25, 30, 35, 40], 'ft', 30)],
+design('wyagi', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('nel', 'Elements', [2, 3], '', 2), ('boom', 'Boom', [6, 8], 'ft', 6), ('h', 'Height', [10, 15, 20, 25, 30, 35, 40], 'ft', 30)],
        build=lambda o: (None, (1, 1), {}), bandbuild=wyagi_band)
 def kv(v): return ('%d' % v if float(v).is_integer() else repr(v)) if isinstance(v, float) else str(v)   # match JavaScript String(v)
 def key(o): return '|'.join(kv(o[k]) for k in sorted(o))
