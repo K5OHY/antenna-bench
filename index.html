@@ -428,6 +428,7 @@ const REF={
  challenger:{rec:['kjCh','The designer\'s own plans, with dimensions for every band.'],build:['kjCh','kj'],und:['cp','w8jiEF','gp4'],meas:[],rel:['kjChA']},
  moxon:{rec:['mox','Cebik\'s review of the Moxon: where it came from, what it does over ground, and dimensions for wire and tubing.'],build:['moxgen','mox'],und:['beam','beam2','moxv'],meas:[],rel:['marauder']},
  wyagi:{rec:['beam','Cebik on what a two-element beam can and can\'t do: realistic gain, front-to-back and feed impedance as spacing shrinks.'],build:[],und:['beam','beam2','ao11'],meas:[],rel:['moxon']},
+ hexbeam:{rec:['mox','A hex beam is a Moxon-style two-element beam on each band, nested together. Cebik\'s Moxon review explains how each band works.'],build:[],und:['mox','beam','txqChk'],meas:[],rel:['moxon','wyagi']},
  marauder:{rec:['kjMa','The designer\'s own plans, with the per-band dimensions this model is built from.'],build:['kjMa','kjMa2','kj'],und:['mox','moxv','moxgen','beam'],meas:[],rel:[]}};
 /* topic groups for the reading page */
 const TOPICS=[
@@ -492,7 +493,10 @@ const META={
  wyagi:{name:'Yagi (2 or 3 element)',short:'A full-size Yagi or a short-boom whip Yagi. Pick the boom, flat or V elements, and height, 20 to 10 m.',sup:'1 mast, rotate by hand',feed:{line:'rg8x',len:50,bal:'1:1 choke'},bals:['1:1 choke','hairpin'],
   vids:[],reads:[],
   geo:(o,w)=>{if(!w)return `Whip Yagi at ${o.h} ft`;const fi=x=>{const t=Math.round(x*12);return `${Math.floor(t/12)} ft ${t%12} in`},gx=t=>w.reduce((x,v,i)=>x+(t(v[0])?LEN(w,i):0),0),xs=w.map(v=>v[0]),xmin=Math.min(...xs),xmax=Math.max(...xs),Dr=gx(x=>Math.abs(x)<1e-3),R=xmin<-1e-3?gx(x=>Math.abs(x-xmin)<1e-3):0,Di=xmax>1e-3?gx(x=>Math.abs(x-xmax)<1e-3):0;
-    const bm=(xmax-xmin)/0.3048;return `${o.nel} elements on ${o.boom==='ideal'?`a full-size ${fi(bm)}`:`${o.boom===8?'an':'a'} ${o.boom} ft`} boom at ${o.h} ft, set for ${bname(S.abnd)}${o.boom==='ideal'?` (${o.nel===2?'0.15':'0.3'} λ)`:''}. Elements are ${o.shape==='vee'?'whips rising about 35° from the hub, like the SaVVy':'straight, two telescoping whips or tubes from a center mount'}. Driven ${fi(Dr)} tip to tip (about ${fi(Dr/2)} per whip); ${R?`reflector ${fi(R)}`:''}${R&&Di?'; ':''}${Di?`director ${fi(Di)}`:''}. Coax through a choke at the driven element. The feed point runs about 15 to 60 Ω depending on band and boom; on the low ones a hairpin brings it to about 50 Ω`}}};
+    const bm=(xmax-xmin)/0.3048;return `${o.nel} elements on ${o.boom==='ideal'?`a full-size ${fi(bm)}`:`${o.boom===8?'an':'a'} ${o.boom} ft`} boom at ${o.h} ft, set for ${bname(S.abnd)}${o.boom==='ideal'?` (${o.nel===2?'0.15':'0.3'} λ)`:''}. Elements are ${o.shape==='vee'?'whips rising about 35° from the hub, like the SaVVy':'straight, two telescoping whips or tubes from a center mount'}. Driven ${fi(Dr)} tip to tip (about ${fi(Dr/2)} per whip); ${R?`reflector ${fi(R)}`:''}${R&&Di?'; ':''}${Di?`director ${fi(Di)}`:''}. Coax through a choke at the driven element. The feed point runs about 15 to 60 Ω depending on band and boom; on the low ones a hairpin brings it to about 50 Ω`}},
+ hexbeam:{name:'Hex beam (6-band broadband)',short:'JN1GLB\'s broadband hex: five two-element wire beams nested on one set of spreaders, one feed line, 20 to 10 m.',sup:'1 mast + hex spreader kit',feed:{line:'rg8x',len:50,bal:'1:1 choke'},bals:['1:1 choke','1:1'],
+  vids:[],reads:[],
+  geo:(o,w)=>`JN1GLB's 6-band broadband hex (6 m left out), from K5OHY's MMANA file, at ${o.h} ft. Each band is a W-shaped driver and a reflector on spreaders about 10.6 ft long; the drivers join down the center post, one coax feed at the top. NEC-2 can't model the file's 1 mm twin-wire post, so the post is modeled as 100 Ω line and each driver's tips were trimmed once for resonance. The .maa uses a wire post instead`}};
 const LINES={ll600:{n:'600 Ω open-wire line',z0:600,vf:0.95,k1:0.118,k2:0,bal:true},ll450:{n:'450 Ω window line',z0:400,vf:0.91,k1:0.175,k2:0,bal:true},ll300:{n:'300 Ω window line',z0:272,vf:0.88,k1:0.5,k2:0,bal:true},
  rg8x:{n:'RG-8X coax',z0:50,vf:0.78,k1:1.1595,k2:0.00688,sw:'RG-8X'},rg58:{n:'RG-58 coax',z0:50,vf:0.66,k1:1.3138,k2:0.02874,sw:'RG-58'},
  rg213:{n:'RG-213 coax',z0:50,vf:0.66,k1:0.6455,k2:0.006926,sw:'RG-213'},lmr400:{n:'LMR-400 coax',z0:50,vf:0.85,k1:0.3897,k2:0.001279,sw:'LMR-400'}};
@@ -526,9 +530,9 @@ const PRESETS={doublet:[['Window line to a 1:1 balun at the tuner',{line:'ll450'
 const ALLB=['80m','60m','40m','30m','20m','17m','15m','12m','10m'];
 const RES={dipole:ALLB,halfsquare:['20m'],vertical:['40m','30m','20m','17m','15m','12m','10m'],efhw:['40m','20m','15m','10m'],linked:ALLB,delta:['20m'],array:['20m','17m','15m','12m','10m'],challenger:['20m','17m','15m','12m','10m'],marauder:['20m','17m','15m','12m','10m'],moxon:['20m','17m','15m','12m','10m'],efhwv:['20m','10m'],vdipole:(o)=>o.len==='res'};
 const isRes=(id,b,o)=>{const R=RES[id];return typeof R==='function'?R(o):!!(R&&R.includes(b));};
-const GROUPS=[['Wire antennas',['doublet','dipole','linked','loop','efhw','efrw','delta']],['Verticals',['vertical','vdipole','efhwv','rybakov','challenger']],['Directional',['moxon','wyagi','halfsquare','array','marauder']]];
-const HORIZ=new Set(['doublet','dipole','loop','linked','moxon','wyagi']);
-const HK={moxon:'h',wyagi:'h',linked:'apex',efrw:'top',doublet:'apex',dipole:'h',efhw:'top',loop:'h',halfsquare:'top'};
+const GROUPS=[['Wire antennas',['doublet','dipole','linked','loop','efhw','efrw','delta']],['Verticals',['vertical','vdipole','efhwv','rybakov','challenger']],['Directional',['wyagi','moxon','hexbeam','halfsquare','array','marauder']]];
+const HORIZ=new Set(['doublet','dipole','loop','linked','moxon','wyagi','hexbeam']);
+const HK={hexbeam:'h',moxon:'h',wyagi:'h',linked:'apex',efrw:'top',doublet:'apex',dipole:'h',efhw:'top',loop:'h',halfsquare:'top'};
 function cmpSetup(id,hv,b='20m'){if(hv==='mine')return setup(id);const s=dflt(id);if(HK[id])s.o[HK[id]]=+hv;s.f.len=+hv+20;return s;}
 function m2(id,s){return D[id].opts.map(q=>{const v=s.o[q.k],t=optLabel(q,v,false);return v==='res'?'half-wave trimmed for the band':q.k==='base'?(v?`raised ${v} ft`:'on the ground'):q.k==='nrad'?`${v} radials`:q.k==='gnd'?(v==='salt'?'salt water':t.toLowerCase()+' ground'):q.k==='shape'?t.replace(/^./,ch=>ch.toLowerCase()):q.k==='mount'?t.toLowerCase()+' radials':q.label.toLowerCase()+' '+t;}).join(', ');}
 function dflt(id){const o={};D[id].opts.forEach(q=>o[q.k]=q.dflt);return {o,f:Object.assign({},META[id].feed)};}
@@ -798,13 +802,15 @@ function files(id,s,g){
   const f=BF[S.abnd],T=LINES[s.f.line],B=BAL[s.f.bal],nm=`K5OHY ${META[id].name} - `+D[id].opts.map(o=>optLabel(o,s.o[o.k])).join(', ');
   const n=x=>(+x.toFixed(4)).toString();
   const gw=(g.wb&&g.wb[S.abnd])||g.w;
-  const maa=[nm,'*',f.toFixed(3),'***Wires***',String(gw.length)].concat(gw.map(v=>v.slice(0,6).map(n).join(',\t')+`,\t${v[6].toExponential(3)},\t${v[7]}`),
+  /* MMANA has no transmission-line cards: for the hex beam the .maa joins the driver centers with a twin-wire post instead */
+  const gwm=g.tl?gw.concat(g.tl.flatMap(([t1,,t2])=>{const A=gw[t1-1],C=gw[t2-1];return [[A[0],A[1],A[2],C[0],C[1],C[2],A[6],1],[A[3],A[4],A[5],C[3],C[4],C[5],A[6],1]];})):gw;
+  const maa=[nm,'*',f.toFixed(3),'***Wires***',String(gwm.length)].concat(gwm.map(v=>v.slice(0,6).map(n).join(',\t')+`,\t${v[6].toExponential(3)},\t${v[7]}`),
     ['*** Source ***','1,\t1',`w${g.ex[0]}c,\t0.0,\t1.0`,'*** Load ***','0,\t1','*** Segmentation ***','800,\t80,\t2,\t2','*** G/H/M/R/AzEl/X ***','2,\t0.00,\t1,\t50.0,\t120,\t60,\t0','### Comment ###',
      [`${META[id].geo(s.o,gw)}.${g.info&&g.info.gnd?'':' Average ground.'} Feed: ${s.f.len} ft ${T.n}, ${s.f.bal}. K5OHY Antenna Bench (k5ohy.github.io/antenna-bench).`,
       B.r!==1?`Sommerwire SRC: 1, ${B.r}`:'',`Sommerwire FEED: ${T.sw||T.n.replace(/[^A-Za-z0-9 ]/g,'').trim()}, ${(s.f.len*0.3048).toFixed(2)}, ${T.z0}, ${T.vf}, ${T.k1}, ${T.k2}, ${T.sw?'lib':'custom'}, 100`,
       'Sommerwire TUNER: L, radio, 100, 1000, 2000, 25',`Sommerwire GND: ${(g.info&&g.info.gnd||[13,5]).join(', ')}, sommerfeld`].filter(Boolean).join('\r\n')]).join('\r\n')+'\r\n';
   const nec=[`CM ${nm}`,`CM ${META[id].geo(s.o,gw)}. Sommerfeld ${gName(g.info&&g.info.gnd)}. Metres.`,'CE'].concat(gw.map((v,i)=>`GW ${i+1} ${v[7]} ${v.slice(0,6).map(x=>x.toFixed(4)).join(' ')} ${v[6]}`),
-    ['GE 1','LD 5 0 0 0 5.8E7',`GN 2 0 0 0 ${(g.info&&g.info.gnd||[13,5])[0]} ${((g.info&&g.info.gnd||[13,5])[1]/1000)}`,`EX 0 ${g.ex[0]} ${g.ex[1]} 0 1 0`,`FR 0 1 0 0 ${f} 0`,'RP 0 46 72 1000 0 0 2 5 0 0','EN']).join('\n')+'\n';
+    ['GE 1','LD 5 0 0 0 5.8E7',`GN 2 0 0 0 ${(g.info&&g.info.gnd||[13,5])[0]} ${((g.info&&g.info.gnd||[13,5])[1]/1000)}`,...(g.tl||[]).map(([a,b,c,d,z,l])=>`TL ${a} ${b} ${c} ${d} ${z} ${(+l).toFixed(4)} 0 0 0 0`),`EX 0 ${g.ex[0]} ${g.ex[1]} 0 1 0`,`FR 0 1 0 0 ${f} 0`,'RP 0 46 72 1000 0 0 2 5 0 0','EN']).join('\n')+'\n';
   return {maa,nec,name:`${META[id].name.toLowerCase().replace(/[^a-z0-9.]+/g,'-').replace(/^-|-$/g,'')}-${S.abnd}-${key(s.o).replace(/\|/g,'-')}`};
 }
 async function shareLink(text){

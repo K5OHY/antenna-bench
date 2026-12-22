@@ -22,12 +22,13 @@ G = 0.5   # feed / base segment length (m). Must match the neighbouring segments
 def nseg(a, b, fmax=29.7):
     L = np.linalg.norm(np.subtract(b, a)); return max(1, int(np.ceil(L / (300 / max(fmax, 29.7) / 20))))
 
-def deck(wires, f, ex, ground='somm', loads=(), rp=True, gnd=GND):
+def deck(wires, f, ex, ground='somm', loads=(), rp=True, gnd=GND, tl=()):
     D = ['CM x', 'CE']
     for i, (a, b, r, n) in enumerate(wires, 1):
         D.append(f"GW {i} {n} {a[0]:.4f} {a[1]:.4f} {a[2]:.4f} {b[0]:.4f} {b[1]:.4f} {b[2]:.4f} {r}")
     D += ['GE 1', 'LD 5 0 0 0 5.8E7']
     D.append(f"GN 2 0 0 0 {gnd[0]} {gnd[1]}" if ground == 'somm' else f"GN 0 0 0 0 {gnd[0]} {gnd[1]}")
+    D += [f"TL {t1} {s1} {t2} {s2} {z0} {ln:.4f} 0 0 0 0" for t1, s1, t2, s2, z0, ln in tl]   # non-radiating transmission lines (hex beam center post)
     D += [f"EX 0 {ex[0]} {ex[1]} 0 1 0", f"FR 0 1 0 0 {f} 0", "RP 0 46 72 1000 0 0 2 5 0 0" if rp else "XQ", "EN"]
     return '\n'.join(D) + '\n'
 
@@ -39,8 +40,8 @@ def run(d):
 
 def W(a, b, r=R14, fmax=29.7, n=None): return (tuple(a), tuple(b), r, n or nseg(a, b, fmax))
 
-def analyse(wires, f, ex, gnd=GND):
-    full = run(deck(wires, f, ex, gnd=gnd)); simp = run(deck(wires, f, ex, ground='simple', gnd=gnd))
+def analyse(wires, f, ex, gnd=GND, tl=()):
+    full = run(deck(wires, f, ex, gnd=gnd, tl=tl)); simp = run(deck(wires, f, ex, ground='simple', gnd=gnd, tl=tl))
     p, ps = full['pat'], simp['pat']
     hemi = loop.hemi(p); cond = full['Ploss'] / full['Pin']
     phs = np.unique(p[:, 1])
@@ -424,7 +425,48 @@ def wy_tune(band, boom, nel, vee=False):
 def wyagi_band(o, band):
     vee = o['shape'] == 'vee'; Ld, kr, kd = wy_tune(band, o['boom'], o['nel'], vee)
     return wy_build(BANDF[band], o['h'], boom_ft(band, o['boom'], o['nel']), o['nel'], Ld, kr, kd, vee), (1, 1), {}
+# JN1GLB's 6-band broadband hex beam (BBHEX), from the MMANA file K5OHY has: 9 wires per band (driver: 2 from the post to the
+# corners, 2 corner-to-tip; reflector: back wire, 2 sides, 2 tails to the support tips), bands stacked 0.85/0.55/0.35/0.2/0.08 m
+# down the center post. 6 m left out. NEC-2 can't take MMANA's 1 mm twin-wire post (power balance off by 40 percent), so each driver
+# gets a 0.2 m center segment and the post is NEC transmission lines (TL cards, 100 ohm) between them; driver tips are then
+# trimmed once in NEC-2 so each band is resonant (all wires 1 mm diameter as in the file).
+HEXRAW = [[2.786, -1.609, 0.85, 0.03, -0.0005, 0.85], [2.786, 1.609, 0.85, 0.03, 0.0005, 0.85], [0.7124, -2.806, 0.85, 2.786, -1.609, 0.85], [0.7124, 2.806, 0.85, 2.786, 1.609, 0.85], [-2.786, -1.609, 0.85, -2.786, 1.609, 0.85], [-2.786, -1.609, 0.85, 0.0, -3.217, 0.85], [-2.786, 1.609, 0.85, 0.0, 3.217, 0.85], [0.0, -3.217, 0.85, 0.3775, -2.999, 0.85], [0.0, 3.217, 0.85, 0.3775, 2.999, 0.85], [2.19, -1.264, 0.55, 0.03, -0.0005, 0.55], [2.19, 1.264, 0.55, 0.03, 0.0005, 0.55], [0.634, -2.163, 0.55, 2.19, -1.264, 0.55], [0.634, 2.163, 0.55, 2.19, 1.264, 0.55], [-2.19, -1.264, 0.55, -2.19, 1.264, 0.55], [-2.19, -1.264, 0.55, 0.0, -2.529, 0.55], [-2.19, 1.264, 0.55, 0.0, 2.529, 0.55], [0.0, -2.529, 0.55, 0.249, -2.385, 0.55], [0.0, 2.529, 0.55, 0.249, 2.385, 0.55], [1.891, -1.092, 0.35, 0.03, -0.0005, 0.35], [1.891, 1.092, 0.35, 0.03, 0.0005, 0.35], [0.558, -1.862, 0.35, 1.891, -1.092, 0.35], [0.558, 1.862, 0.35, 1.891, 1.092, 0.35], [-1.891, -1.092, 0.35, -1.891, 1.092, 0.35], [-1.891, -1.092, 0.35, 0.0, -2.184, 0.35], [-1.891, 1.092, 0.35, 0.0, 2.184, 0.35], [0.0, -2.184, 0.35, 0.207, -2.064, 0.35], [0.0, 2.184, 0.35, 0.207, 2.064, 0.35], [1.598, -0.923, 0.2, 0.03, -0.0005, 0.2], [1.598, 0.923, 0.2, 0.03, 0.0005, 0.2], [0.477, -1.57, 0.2, 1.598, -0.923, 0.2], [0.477, 1.57, 0.2, 1.598, 0.923, 0.2], [-1.598, -0.923, 0.2, -1.598, 0.923, 0.2], [-1.598, -0.923, 0.2, 0.0, -1.845, 0.2], [-1.598, 0.923, 0.2, 0.0, 1.845, 0.2], [0.0, -1.845, 0.2, 0.177, -1.743, 0.2], [0.0, 1.845, 0.2, 0.177, 1.743, 0.2], [1.409, -0.813, 0.08, 0.03, -0.0005, 0.08], [1.409, 0.813, 0.08, 0.03, 0.0005, 0.08], [0.431, -1.377, 0.08, 1.409, -0.813, 0.08], [0.431, 1.377, 0.08, 1.409, 0.813, 0.08], [-1.409, -0.813, 0.08, -1.409, 0.813, 0.08], [-1.409, -0.813, 0.08, 0.0, -1.626, 0.08], [-1.409, 0.813, 0.08, 0.0, 1.626, 0.08], [0.0, -1.626, 0.08, 0.171, -1.528, 0.08], [0.0, 1.626, 0.08, 0.171, 1.528, 0.08]]
+HEXZ = [('20m', 0.85), ('17m', 0.55), ('15m', 0.35), ('12m', 0.2), ('10m', 0.08)]
+HEXK = None
+def hex_wires(h, K, g=0.2):
+    z0 = h * FT; w = []; ctr = []
+    for bi, (b, z) in enumerate(HEXZ):
+        blk = [list(v) for v in HEXRAW[9 * bi: 9 * bi + 9]]
+        for t in (2, 3):   # corner-to-tip wires (tip listed first): scale from the corner
+            c = np.array(blk[t][3:6]); tp = np.array(blk[t][0:3]); blk[t][0:3] = list(c + (tp - c) * K[bi])
+        ctr.append(len(w) + 1); w.append(W((0, -g / 2, z + z0), (0, g / 2, z + z0), 5e-4, n=1))
+        for v in blk:
+            a, bb = list(v[:3]), list(v[3:6])
+            for p in (a, bb):
+                if abs(abs(p[1]) - 5e-4) < 1e-6 and abs(p[0] - 0.03) < 1e-6: p[1] = np.sign(p[1]) * g / 2; p[0] = 0.0
+            w.append(W((a[0], a[1], a[2] + z0), (bb[0], bb[1], bb[2] + z0), 5e-4, fmax=75))
+    tl = [(ctr[i], 1, ctr[i + 1], 1, 100, HEXZ[i][1] - HEXZ[i + 1][1]) for i in range(len(ctr) - 1)]
+    return w, ctr, tl
+def hex_trim():
+    global HEXK
+    if HEXK: return HEXK
+    K = [1.0] * 5
+    def Z(KK, b):
+        w, ctr, tl = hex_wires(40, KK); return run(deck(w, BANDF[b], (ctr[0], 1), rp=False, tl=tl))['Z']
+    for it in range(3):
+        for i, (b, _) in enumerate(HEXZ):
+            def X(k): KK = list(K); KK[i] = k; return Z(KK, b).imag
+            a, c = K[i] * 0.85, K[i]; xa, xc = X(a), X(c)
+            for _ in range(6):
+                if abs(xc) < 2 or xc == xa: break
+                n = c - xc * (c - a) / (xc - xa); a, xa, c = c, xc, max(0.3, min(1.4, n)); xc = X(c)
+            K[i] = c
+    HEXK = K; return K
+def hex_band(o, band):
+    w, ctr, tl = hex_wires(o['h'], hex_trim())
+    return w, (ctr[0], 1), dict(tl=[list(t) for t in tl])
 DESIGNS = []
+
 def design(id, **kw): DESIGNS.append(dict(id=id, **kw))
 
 design('doublet', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], extra80=88,
@@ -466,6 +508,8 @@ design('moxon', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[(
        build=lambda o: (None, (1, 1), {}), bandbuild=moxon_band)
 design('wyagi', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('nel', 'Elements', [2, 3], '', 2), ('boom', 'Boom', ['ideal', 6, 8], 'ft', 'ideal'), ('shape', 'Elements shape', ['flat', 'vee'], '', 'flat'), ('h', 'Height', [10, 15, 20, 25, 30, 35, 40], 'ft', 30)],
        build=lambda o: (None, (1, 1), {}), bandbuild=wyagi_band)
+design('hexbeam', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('h', 'Height', [10, 15, 20, 25, 30, 35, 40], 'ft', 30)],
+       build=lambda o: (None, (1, 1), {}), bandbuild=hex_band)
 def kv(v): return ('%d' % v if float(v).is_integer() else repr(v)) if isinstance(v, float) else str(v)   # match JavaScript String(v)
 def key(o): return '|'.join(kv(o[k]) for k in sorted(o))
 
@@ -488,11 +532,13 @@ for d in DESIGNS:
         pack = lambda w: [[round(v, 3) for v in a + b] + [r, n] for a, b, r, n in w]
         if d.get('perband'):
             res, wb = {}, {}
+            tl = None
             for b in bands:
-                wv, ex, _ = d['bandbuild'](o, b); res[b] = analyse(wv, BANDF[b], ex, gp); wb[b] = pack(wv)
-            return key(o), dict(w=wb['20m'], wb=wb, ex=list(ex), info=info, b=res)
+                wv, ex, bi = d['bandbuild'](o, b); tl = bi.get('tl'); res[b] = analyse(wv, BANDF[b], ex, gp, tl=tl or ()); wb[b] = pack(wv)
+            return key(o), dict(w=wb['20m'], wb=wb, ex=list(ex), info=info, b=res, **({'tl': tl} if tl else {}))
         res = {b: analyse(w, BANDF[b], ex, gp) for b in bands}
         return key(o), dict(w=pack(w), ex=list(ex), info=info, b=res)
+    if d['id'] == 'hexbeam': hex_trim()
     if d['id'] == 'marauder':
         for b in d['bands']: marauder_band({}, b)
     if d['id'] == 'wyagi':   # tune serially first so the worker threads share one cache

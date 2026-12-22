@@ -33,7 +33,7 @@ check('quarter-wave over perfect ground, peak dBi', vp['pat'][:, 4].max(), 5.15,
 for d in DESIGNS:
     o = {x[0]: x[4] for x in d['opts']}
     w, ex, _ = d['bandbuild'](o, '20m') if d.get('perband') else d['build'](o)
-    r = run(deck(w, 14.15, ex).replace(f"GN 2 0 0 0 {GND[0]} {GND[1]}", 'GN 1'))
+    r = run(deck(w, 14.15, ex, tl=_.get('tl') or ()).replace(f"GN 2 0 0 0 {GND[0]} {GND[1]}", 'GN 1'))
     tol = 0.05 if d['id'] == 'marauder' else 0.03   # 2000-ohm end feed + wires ending 1 ft from the other whip: NEC-2 balances to ~4% (0.2 dB)
     check(f"{d['id']}: power balance over perfect ground", loop.hemi(r['pat']) / (1 - r['Ploss'] / r['Pin']), 1.0, tol)
 # 5. on-ground radials vs N6LF's field measurements (QEX 2009, 7.2 MHz, soil 15 mS/m eps 30, 33 ft radials on the ground)
