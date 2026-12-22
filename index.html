@@ -425,6 +425,7 @@ const REF={
  array:{rec:['va40','How 2- and 3-element vertical arrays compare when modeled side by side over the same ground.'],build:['kjArr','kj','paV'],und:['ao11','gp4'],meas:[],rel:['kjPh']},
  rybakov:{rec:['ve5rev','A portable Rybakov build with WSPR tests of which counterpoise actually helps.'],build:['ve5rev','txqUnun','ab3ap'],und:['g0kya','gp4','gnds'],meas:['ve5rev'],rel:[]},
  challenger:{rec:['kjCh','The designer\'s own plans, with dimensions for every band.'],build:['kjCh','kj'],und:['cp','w8jiEF','gp4'],meas:[],rel:['kjChA']},
+ moxon:{rec:['mox','Cebik\'s review of the Moxon: where it came from, what it does over ground, and dimensions for wire and tubing.'],build:['moxgen','mox'],und:['beam','beam2','moxv'],meas:[],rel:['marauder']},
  marauder:{rec:['kjMa','The designer\'s own plans, with the per-band dimensions this model is built from.'],build:['kjMa','kjMa2','kj'],und:['mox','moxv','moxgen','beam'],meas:[],rel:[]}};
 /* topic groups for the reading page */
 const TOPICS=[
@@ -481,7 +482,11 @@ const META={
   geo:(o,w)=>w?`${(LEN(w,1)+1.64).toFixed(1)} ft whip trimmed for ${bname(S.abnd)}, base at ${o.base} ft, ${(LEN(w,2)).toFixed(1)} ft counterpoise sloping to the ground, 4:1 unun`:`Challenger, base at ${o.base} ft`},
  marauder:{name:'Marauder (vertical Moxon)',short:'KJ6ER\'s two-whip vertical Moxon: an end-fed driven L and a reflector L, 20 to 10 m.',sup:'2 tripods',feed:{line:'rg8x',len:25,bal:'49:1'},bals:['49:1'],
   vids:[YT('oXbMa_OrDj8','KJ6ER Marauder')],reads:['gp4','gnds'],
-  geo:(o,w)=>w?`KJ6ER's ${bname(S.abnd)} build from his Dec 2026 plans, scaled up a few percent so NEC finds resonance (he notes his model also ran about 4% long). Driven: ${(LEN(w,1)+1.64).toFixed(1)} ft whip with pigtail, plus a ${(LEN(w,2)).toFixed(1)} ft top crosswire to a 6 in nylon gap at the reflector tip; end-fed with a 49:1 and a 48 in counterpoise. Reflector: ${(LEN(w,3)).toFixed(1)} ft whip plus an identical bottom crosswire. Whips on 20 in PVC bases`:'Marauder'}};
+  geo:(o,w)=>w?`KJ6ER's ${bname(S.abnd)} build from his Dec 2026 plans, scaled up a few percent so NEC finds resonance (he notes his model also ran about 4% long). Driven: ${(LEN(w,1)+1.64).toFixed(1)} ft whip with pigtail, plus a ${(LEN(w,2)).toFixed(1)} ft top crosswire to a 6 in nylon gap at the reflector tip; end-fed with a 49:1 and a 48 in counterpoise. Reflector: ${(LEN(w,3)).toFixed(1)} ft whip plus an identical bottom crosswire. Whips on 20 in PVC bases`:'Marauder'},
+ moxon:{name:'Wire Moxon beam',short:'A two-element wire beam folded into a rectangle: about 6 dB over a dipole forward, deep null behind. One band per build, 20 to 10 m.',sup:'1 mast + fiberglass spreaders',feed:{line:'rg8x',len:50,bal:'1:1 choke'},bals:['1:1 choke','1:1'],
+  vids:[],reads:[],
+  geo:(o,w)=>{if(!w)return `Moxon at ${o.h} ft`;const A=LEN(w,5),B=LEN(w,3),Dd=LEN(w,6),E=Math.abs(w[5][0])/0.3048,C=E-B-Dd,fi=x=>{const t=Math.round(x*12);return `${Math.floor(t/12)} ft ${t%12} in`};
+    return `Sized for ${bname(S.abnd)} with Cebik's Moxon equations, 14 AWG bare wire, flat at ${o.h} ft. Width ${fi(A)}; driven tails ${fi(B)}; reflector tails ${fi(Dd)}; gap between tail tips ${fi(C)}; depth ${fi(E)}. Coax fed in the middle of the driven element through a choke, about 50 Ω`}}};
 const LINES={ll600:{n:'600 Ω open-wire line',z0:600,vf:0.95,k1:0.118,k2:0,bal:true},ll450:{n:'450 Ω window line',z0:400,vf:0.91,k1:0.175,k2:0,bal:true},ll300:{n:'300 Ω window line',z0:272,vf:0.88,k1:0.5,k2:0,bal:true},
  rg8x:{n:'RG-8X coax',z0:50,vf:0.78,k1:1.1595,k2:0.00688,sw:'RG-8X'},rg58:{n:'RG-58 coax',z0:50,vf:0.66,k1:1.3138,k2:0.02874,sw:'RG-58'},
  rg213:{n:'RG-213 coax',z0:50,vf:0.66,k1:0.6455,k2:0.006926,sw:'RG-213'},lmr400:{n:'LMR-400 coax',z0:50,vf:0.85,k1:0.3897,k2:0.001279,sw:'LMR-400'}};
@@ -513,11 +518,11 @@ const DOCS={
 const PA={linked:'linkd.php',doublet:'doublet.php',dipole:'linkd.php',efhw:'efhw.php',vertical:'vert.php',loop:'horizloop.php',halfsquare:'halfsqr.php'};
 const PRESETS={doublet:[['Window line to a 1:1 balun at the tuner',{line:'ll450',bal:'1:1'}],['Window line to a 4:1 balun at the tuner',{line:'ll450',bal:'4:1'}]],loop:[['Ladder line to a tuner',{line:'ll450',bal:'1:1'}],['4:1 balun at the loop, coax to the radio',{line:'rg8x',bal:'4:1'}]]};
 const ALLB=['80m','60m','40m','30m','20m','17m','15m','12m','10m'];
-const RES={dipole:ALLB,halfsquare:['20m'],vertical:['40m','30m','20m','17m','15m','12m','10m'],efhw:['40m','20m','15m','10m'],linked:ALLB,delta:['20m'],array:['20m','17m','15m','12m','10m'],challenger:['20m','17m','15m','12m','10m'],marauder:['20m','17m','15m','12m','10m'],efhwv:['20m','10m'],vdipole:(o)=>o.len==='res'};
+const RES={dipole:ALLB,halfsquare:['20m'],vertical:['40m','30m','20m','17m','15m','12m','10m'],efhw:['40m','20m','15m','10m'],linked:ALLB,delta:['20m'],array:['20m','17m','15m','12m','10m'],challenger:['20m','17m','15m','12m','10m'],marauder:['20m','17m','15m','12m','10m'],moxon:['20m','17m','15m','12m','10m'],efhwv:['20m','10m'],vdipole:(o)=>o.len==='res'};
 const isRes=(id,b,o)=>{const R=RES[id];return typeof R==='function'?R(o):!!(R&&R.includes(b));};
-const GROUPS=[['Wire antennas',['doublet','dipole','linked','loop','efhw','efrw','delta']],['Verticals',['vertical','vdipole','efhwv','rybakov','challenger']],['Directional',['halfsquare','array','marauder']]];
-const HORIZ=new Set(['doublet','dipole','loop','linked']);
-const HK={linked:'apex',efrw:'top',doublet:'apex',dipole:'h',efhw:'top',loop:'h',halfsquare:'top'};
+const GROUPS=[['Wire antennas',['doublet','dipole','linked','loop','efhw','efrw','delta']],['Verticals',['vertical','vdipole','efhwv','rybakov','challenger']],['Directional',['moxon','halfsquare','array','marauder']]];
+const HORIZ=new Set(['doublet','dipole','loop','linked','moxon']);
+const HK={moxon:'h',linked:'apex',efrw:'top',doublet:'apex',dipole:'h',efhw:'top',loop:'h',halfsquare:'top'};
 function cmpSetup(id,hv,b='20m'){if(hv==='mine')return setup(id);const s=dflt(id);if(HK[id])s.o[HK[id]]=+hv;s.f.len=+hv+20;return s;}
 function m2(id,s){return D[id].opts.map(q=>{const v=s.o[q.k],t=optLabel(q,v,false);return v==='res'?'half-wave trimmed for the band':q.k==='base'?(v?`raised ${v} ft`:'on the ground'):q.k==='nrad'?`${v} radials`:q.k==='gnd'?(v==='salt'?'salt water':t.toLowerCase()+' ground'):q.k==='shape'?t.replace(/^./,ch=>ch.toLowerCase()):q.k==='mount'?t.toLowerCase()+' radials':q.label.toLowerCase()+' '+t;}).join(', ');}
 function dflt(id){const o={};D[id].opts.forEach(q=>o[q.k]=q.dflt);return {o,f:Object.assign({},META[id].feed)};}
@@ -764,7 +769,7 @@ function renderAnt(){
   shareLink(F.maa).then(u=>{$('fSW').href=u});
   $('wvTitle').textContent=`${m.name} videos on the channel`;$('aVids').innerHTML=m.vids.length?m.vids.map(v=>`<a href="${vurl(v)}" target="_blank" rel="noopener">${esc(v.t)}</a>`).join(''):'<span class="mute">No video on this one yet.</span>';
   const RF=REF[id]||{},lk=k=>`<a href="${LNK[k][1]}" target="_blank" rel="noopener">${esc(LNK[k][0])}</a>${LNK[k][2]?`<span class="lnote">${esc(LNK[k][2])}</span>`:''}`,rk=k=>META[k]?`<a href="#${k}">${esc(META[k].name)}</a><span class="lnote">Modeled here; compare it on its own page.</span>`:lk(k);
-  $('aRec').innerHTML=RF.rec?`<div class="k">Recommended reading</div>${lk(RF.rec[0])}<p class="mute">${esc(RF.rec[1])}</p>`:'';
+  $('aRec').innerHTML=RF.rec?`<div class="k">Recommended reading</div><a href="${LNK[RF.rec[0]][1]}" target="_blank" rel="noopener">${esc(LNK[RF.rec[0]][0])}</a><p class="mute">${esc(RF.rec[1])}</p>`:'';
   $('aRefs').innerHTML=[['Build it',RF.build],['Understand it',RF.und],['Measurements and field tests',RF.meas],['Related designs',RF.rel]].filter(x=>x[1]&&x[1].length).map(([h,ks])=>`<h3 style="margin-top:18px">${h}</h3><div class="vids refs">${ks.map(h==='Related designs'?rk:lk).join('')}</div>`).join('');
 }
 function files(id,s,g){

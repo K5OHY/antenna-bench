@@ -372,6 +372,21 @@ def vdipole_band(o, band):
 def vdoublet(bottom, Lft):
     # L.B. Cebik's 30-10 m vertical doublet: a 20 m-size wire (about 33 ft) hung vertically, fed in the middle with parallel line to a tuner
     return vdip_wires(bottom, Lft * FT, 29.7), (1, 1), dict(wire=Lft)
+def moxon_dims(f, r=R14):
+    # L.B. Cebik's Moxon rectangle equations (regression on NEC models, "Designing Moxon Rectangles by Equation and by Model"):
+    # A = width, B = driven tail, C = gap between tails, D = reflector tail, in wavelengths, from d1 = log10(wire diameter in wavelengths)
+    lam = 299.79 / f; d1 = np.log10(2 * r / lam)
+    A = (-0.0008571428571 * d1 ** 2 - 0.009571428571 * d1 + 0.3398571429) * lam
+    B = (-0.002142857143 * d1 ** 2 - 0.02035714286 * d1 + 0.008285714286) * lam
+    C = (0.001809523381 * d1 ** 2 + 0.01780952381 * d1 + 0.05164285714) * lam
+    D = (0.001 * d1 + 0.07178571429) * lam
+    return A, B, C, D
+def moxon_band(o, band):
+    # horizontal wire Moxon for one band, 14 AWG, fed in the middle of the driven element with 50 ohm coax; beam fires toward +x
+    f = BANDF[band]; A, B, C, D = moxon_dims(f); E = B + C + D; z = o['h'] * FT; a = A / 2
+    w = [W((0, -G / 2, z), (0, G / 2, z), n=1), W((0, G / 2, z), (0, a, z)), W((0, -G / 2, z), (0, -a, z)), W((0, a, z), (-B, a, z)), W((0, -a, z), (-B, -a, z)),
+         W((-E, -a, z), (-E, a, z)), W((-E, a, z), (-E + D, a, z)), W((-E, -a, z), (-E + D, -a, z))]
+    return w, (1, 1), dict(dims_ft=[round(x / FT, 2) for x in (A, B, C, D)])
 DESIGNS = []
 def design(id, **kw): DESIGNS.append(dict(id=id, **kw))
 
@@ -410,6 +425,8 @@ design('vdipole', bands=['30m', '20m', '17m', '15m', '12m', '10m'], perband=True
        opts=[('len', 'Length', ['res', 22, 26, 33, 44], 'ft', 'res'), ('bottom', 'Bottom end height', [3, 6, 10], 'ft', 6), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])),
        bandbuild=lambda o, b: vdipole_band(o, b) if o['len'] == 'res' else vdoublet(o['bottom'], o['len']))
+design('moxon', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('h', 'Height', [10, 15, 20, 25, 30, 35, 40], 'ft', 30)],
+       build=lambda o: (None, (1, 1), {}), bandbuild=moxon_band)
 def kv(v): return ('%d' % v if float(v).is_integer() else repr(v)) if isinstance(v, float) else str(v)   # match JavaScript String(v)
 def key(o): return '|'.join(kv(o[k]) for k in sorted(o))
 
