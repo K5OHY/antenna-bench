@@ -387,6 +387,35 @@ def moxon_band(o, band):
     w = [W((0, -G / 2, z), (0, G / 2, z), n=1), W((0, G / 2, z), (0, a, z)), W((0, -G / 2, z), (0, -a, z)), W((0, a, z), (-B, a, z)), W((0, -a, z), (-B, -a, z)),
          W((-E, -a, z), (-E, a, z)), W((-E, a, z), (-E + D, a, z)), W((-E, -a, z), (-E + D, -a, z))]
     return w, (1, 1), dict(dims_ft=[round(x / FT, 2) for x in (A, B, C, D)])
+RWHIP = 4e-3   # telescoping whip, one average radius (stepped radii upset NEC-2's power balance)
+def wy_el(x, L, z, feed):
+    a = L / 2
+    if feed: return [W((x, -G / 2, z), (x, G / 2, z), RWHIP, n=1), W((x, G / 2, z), (x, a, z), RWHIP), W((x, -G / 2, z), (x, -a, z), RWHIP)]
+    return [W((x, -a, z), (x, a, z), RWHIP, n=2 * nseg((0, 0, 0), (0, a, 0)) + 1)]
+def wy_build(f, h, boom, nel, Ld, kr, kd):
+    z = h * FT; bm = boom * FT
+    if nel == 2: return wy_el(0, Ld, z, True) + wy_el(-bm, Ld * kr, z, False)
+    return wy_el(0, Ld, z, True) + wy_el(-bm / 2, Ld * kr, z, False) + wy_el(bm / 2, Ld * kd, z, False)
+WYT = {}
+def wy_tune(band, boom, nel):
+    # tuned once at 30 ft per band, boom and element count (a builder sets the whip lengths once):
+    # reflector kr and director kd times the driven length, driven trimmed to X = 0, pick the best gain + 0.1 x F/B
+    k_ = (band, boom, nel)
+    if k_ in WYT: return WYT[k_]
+    f = BANDF[band]; lam = 299.79 / f; best = None
+    def Z(Ld, kr, kd): return run(deck(wy_build(f, 30, boom, nel, Ld, kr, kd), f, (1, 1), rp=False))['Z']
+    for kr in [1.03, 1.05, 1.07, 1.09]:
+        for kd in ([0.94] if nel == 2 else [0.9, 0.93, 0.96]):
+            a, b = 0.44 * lam, 0.5 * lam; xa, xb = Z(a, kr, kd).imag, Z(b, kr, kd).imag
+            for _ in range(10):
+                c = b - xb * (b - a) / (xb - xa); a, xa, b = b, xb, c; xb = Z(b, kr, kd).imag
+                if abs(xb) < 1: break
+            r = analyse(wy_build(f, 30, boom, nel, b, kr, kd), f, (1, 1)); az = r['az']; sc = r['gmax'] + 0.1 * (max(az) - az[36])
+            if best is None or sc > best[0]: best = (sc, b, kr, kd)
+    WYT[k_] = best[1:]; return WYT[k_]
+def wyagi_band(o, band):
+    Ld, kr, kd = wy_tune(band, o['boom'], o['nel'])
+    return wy_build(BANDF[band], o['h'], o['boom'], o['nel'], Ld, kr, kd), (1, 1), {}
 DESIGNS = []
 def design(id, **kw): DESIGNS.append(dict(id=id, **kw))
 
@@ -427,6 +456,8 @@ design('vdipole', bands=['30m', '20m', '17m', '15m', '12m', '10m'], perband=True
        bandbuild=lambda o, b: vdipole_band(o, b) if o['len'] == 'res' else vdoublet(o['bottom'], o['len']))
 design('moxon', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('h', 'Height', [10, 15, 20, 25, 30, 35, 40], 'ft', 30)],
        build=lambda o: (None, (1, 1), {}), bandbuild=moxon_band)
+design('wyagi', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('nel', 'Elements', [2, 3], '', 2), ('boom', 'Boom', [6, 8], 'ft', 8), ('h', 'Height', [10, 15, 20, 25, 30, 35, 40], 'ft', 30)],
+       build=lambda o: (None, (1, 1), {}), bandbuild=wyagi_band)
 def kv(v): return ('%d' % v if float(v).is_integer() else repr(v)) if isinstance(v, float) else str(v)   # match JavaScript String(v)
 def key(o): return '|'.join(kv(o[k]) for k in sorted(o))
 
@@ -456,6 +487,8 @@ for d in DESIGNS:
         return key(o), dict(w=pack(w), ex=list(ex), info=info, b=res)
     if d['id'] == 'marauder':
         for b in d['bands']: marauder_band({}, b)
+    if d['id'] == 'wyagi':   # tune serially first so the worker threads share one cache
+        with ThreadPoolExecutor(4) as pool: list(pool.map(lambda a: wy_tune(*a), [(b, bm, n) for b in d['bands'] for bm in (6, 8) for n in (2, 3)]))
     with ThreadPoolExecutor(4) as pool:
         for k, v in pool.map(one, combos): geos[k] = v
     if d['id'] == 'vertical':   # reflection-only ground can't take wires 1 in up: borrow the 1 ft model's split and MMANA-style figures

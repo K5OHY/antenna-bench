@@ -426,6 +426,7 @@ const REF={
  rybakov:{rec:['ve5rev','A portable Rybakov build with WSPR tests of which counterpoise actually helps.'],build:['ve5rev','txqUnun','ab3ap'],und:['g0kya','gp4','gnds'],meas:['ve5rev'],rel:[]},
  challenger:{rec:['kjCh','The designer\'s own plans, with dimensions for every band.'],build:['kjCh','kj'],und:['cp','w8jiEF','gp4'],meas:[],rel:['kjChA']},
  moxon:{rec:['mox','Cebik\'s review of the Moxon: where it came from, what it does over ground, and dimensions for wire and tubing.'],build:['moxgen','mox'],und:['beam','beam2','moxv'],meas:[],rel:['marauder']},
+ wyagi:{rec:['beam','Cebik on what a two-element beam can and can\'t do: realistic gain, front-to-back and feed impedance as spacing shrinks.'],build:[],und:['beam','beam2','ao11'],meas:[],rel:['moxon']},
  marauder:{rec:['kjMa','The designer\'s own plans, with the per-band dimensions this model is built from.'],build:['kjMa','kjMa2','kj'],und:['mox','moxv','moxgen','beam'],meas:[],rel:[]}};
 /* topic groups for the reading page */
 const TOPICS=[
@@ -486,7 +487,11 @@ const META={
  moxon:{name:'Wire Moxon beam',short:'A two-element wire beam folded into a rectangle: about 6 dB over a dipole forward, deep null behind. One band per build, 20 to 10 m.',sup:'1 mast + fiberglass spreaders',feed:{line:'rg8x',len:50,bal:'1:1 choke'},bals:['1:1 choke','1:1'],
   vids:[],reads:[],
   geo:(o,w)=>{if(!w)return `Moxon at ${o.h} ft`;const A=LEN(w,5),B=LEN(w,3),Dd=LEN(w,6),E=Math.abs(w[5][0])/0.3048,C=E-B-Dd,fi=x=>{const t=Math.round(x*12);return `${Math.floor(t/12)} ft ${t%12} in`};
-    return `Sized for ${bname(S.abnd)} with Cebik's Moxon equations, 14 AWG bare wire, flat at ${o.h} ft. Width ${fi(A)}; driven tails ${fi(B)}; reflector tails ${fi(Dd)}; gap between tail tips ${fi(C)}; depth ${fi(E)}. Coax fed in the middle of the driven element through a choke, about 50 Ω`}}};
+    return `Sized for ${bname(S.abnd)} with Cebik's Moxon equations, 14 AWG bare wire, flat at ${o.h} ft. Width ${fi(A)}; driven tails ${fi(B)}; reflector tails ${fi(Dd)}; gap between tail tips ${fi(C)}; depth ${fi(E)}. Coax fed in the middle of the driven element through a choke, about 50 Ω`}},
+ wyagi:{name:'Whip Yagi (short boom)',short:'Two or three horizontal dipoles made of telescoping whips on a 6 or 8 ft boom. Collapse the whips to change band, 20 to 10 m.',sup:'1 mast, rotate by hand',feed:{line:'rg8x',len:50,bal:'1:1 choke'},bals:['1:1 choke','hairpin'],
+  vids:[],reads:[],
+  geo:(o,w)=>{if(!w)return `Whip Yagi at ${o.h} ft`;const fi=x=>{const t=Math.round(x*12);return `${Math.floor(t/12)} ft ${t%12} in`},Dr=LEN(w,1)+LEN(w,2)+LEN(w,0),R=LEN(w,3),Di=o.nel===3?LEN(w,4):0;
+    return `${o.nel} elements on ${o.boom===8?'an':'a'} ${o.boom} ft boom at ${o.h} ft, set for ${bname(S.abnd)}. Each element is two telescoping whips from a center mount. Driven ${fi(Dr)} tip to tip (about ${fi(Dr/2)} per whip); reflector ${fi(R)}${Di?`; director ${fi(Di)}`:''}. Coax through a choke at the driven element. The feed point runs about 15 to 60 Ω depending on band and boom; on the low ones a hairpin brings it to about 50 Ω`}}};
 const LINES={ll600:{n:'600 Ω open-wire line',z0:600,vf:0.95,k1:0.118,k2:0,bal:true},ll450:{n:'450 Ω window line',z0:400,vf:0.91,k1:0.175,k2:0,bal:true},ll300:{n:'300 Ω window line',z0:272,vf:0.88,k1:0.5,k2:0,bal:true},
  rg8x:{n:'RG-8X coax',z0:50,vf:0.78,k1:1.1595,k2:0.00688,sw:'RG-8X'},rg58:{n:'RG-58 coax',z0:50,vf:0.66,k1:1.3138,k2:0.02874,sw:'RG-58'},
  rg213:{n:'RG-213 coax',z0:50,vf:0.66,k1:0.6455,k2:0.006926,sw:'RG-213'},lmr400:{n:'LMR-400 coax',z0:50,vf:0.85,k1:0.3897,k2:0.001279,sw:'LMR-400'}};
@@ -520,9 +525,9 @@ const PRESETS={doublet:[['Window line to a 1:1 balun at the tuner',{line:'ll450'
 const ALLB=['80m','60m','40m','30m','20m','17m','15m','12m','10m'];
 const RES={dipole:ALLB,halfsquare:['20m'],vertical:['40m','30m','20m','17m','15m','12m','10m'],efhw:['40m','20m','15m','10m'],linked:ALLB,delta:['20m'],array:['20m','17m','15m','12m','10m'],challenger:['20m','17m','15m','12m','10m'],marauder:['20m','17m','15m','12m','10m'],moxon:['20m','17m','15m','12m','10m'],efhwv:['20m','10m'],vdipole:(o)=>o.len==='res'};
 const isRes=(id,b,o)=>{const R=RES[id];return typeof R==='function'?R(o):!!(R&&R.includes(b));};
-const GROUPS=[['Wire antennas',['doublet','dipole','linked','loop','efhw','efrw','delta']],['Verticals',['vertical','vdipole','efhwv','rybakov','challenger']],['Directional',['moxon','halfsquare','array','marauder']]];
-const HORIZ=new Set(['doublet','dipole','loop','linked','moxon']);
-const HK={moxon:'h',linked:'apex',efrw:'top',doublet:'apex',dipole:'h',efhw:'top',loop:'h',halfsquare:'top'};
+const GROUPS=[['Wire antennas',['doublet','dipole','linked','loop','efhw','efrw','delta']],['Verticals',['vertical','vdipole','efhwv','rybakov','challenger']],['Directional',['moxon','wyagi','halfsquare','array','marauder']]];
+const HORIZ=new Set(['doublet','dipole','loop','linked','moxon','wyagi']);
+const HK={moxon:'h',wyagi:'h',linked:'apex',efrw:'top',doublet:'apex',dipole:'h',efhw:'top',loop:'h',halfsquare:'top'};
 function cmpSetup(id,hv,b='20m'){if(hv==='mine')return setup(id);const s=dflt(id);if(HK[id])s.o[HK[id]]=+hv;s.f.len=+hv+20;return s;}
 function m2(id,s){return D[id].opts.map(q=>{const v=s.o[q.k],t=optLabel(q,v,false);return v==='res'?'half-wave trimmed for the band':q.k==='base'?(v?`raised ${v} ft`:'on the ground'):q.k==='nrad'?`${v} radials`:q.k==='gnd'?(v==='salt'?'salt water':t.toLowerCase()+' ground'):q.k==='shape'?t.replace(/^./,ch=>ch.toLowerCase()):q.k==='mount'?t.toLowerCase()+' radials':q.label.toLowerCase()+' '+t;}).join(', ');}
 function dflt(id){const o={};D[id].opts.forEach(q=>o[q.k]=q.dflt);return {o,f:Object.assign({},META[id].feed)};}
