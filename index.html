@@ -40,7 +40,7 @@ input[type=range]{padding:0;accent-color:var(--cu);width:100%}
 .card svg{width:100%;height:110px;background:#0b1412;border-radius:10px}
 .tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--mute);font-weight:500}td.n,th.n{text-align:right}
-th[data-k]{cursor:pointer}
+th[data-k]{cursor:pointer}th[data-k].on{color:var(--cu2)}th[data-k].on::after{content:' ▾'}th[data-k].on.up::after{content:' ▴'}
 .alt{background:var(--panel)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
@@ -49,6 +49,8 @@ th[data-k]{cursor:pointer}
 .tile{background:var(--panel2);border-radius:12px;padding:12px 14px}.tile b{display:block;font:700 32px "Barlow Condensed";color:var(--cu2)}.tile span{font-size:14px;color:var(--mute)}
 .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px 28px}
 .ctl label{display:block;color:var(--mute);font-size:14px;margin-bottom:2px}
+.hgrp{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:3px 0}.hgrp>span{width:100%;margin-top:4px}#v-home .hero h1{font-size:clamp(28px,3.4vw,42px)}#v-home>.band:first-child{padding-block:clamp(18px,2.5vw,34px)}.cards h3.cgrp{grid-column:1/-1;margin:18px 0 0;font-size:24px}
+.watts .wgrp{display:flex;justify-content:space-between;margin:14px 0 2px;font-weight:600;border-bottom:1px solid var(--line);padding-bottom:3px}.watts .wgrp:first-child{margin-top:4px}
 .watts .row{display:grid;grid-template-columns:160px minmax(0,1fr) 64px;gap:10px;align-items:center;margin:6px 0}
 .watts .bar{height:18px;border-radius:5px;background:var(--panel2);overflow:hidden}.watts .bar i{display:block;height:100%}
 .stackbar{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:8px 0 14px}.stackbar i{display:block;height:100%}
@@ -84,19 +86,19 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 </head>
 <body>
 <nav><div class="wrap"><b>K5OHY <span>Antenna Bench</span></b>
-<a href="#home">Antennas</a><a href="#compare">Compare</a><a href="#reading">Reading list</a><a href="#start-here">Model it yourself</a></div></nav>
+<a href="#home">Antennas</a><a href="#compare">Compare</a><a href="#reading">Reading list</a><a href="#start-here">Model it yourself</a><a href="#methods">How it's modeled</a></div></nav>
 
 <main><div id="loadMsg" class="wrap" style="padding:40px 0;color:var(--mute,#a3b1aa)">Loading the antenna models…</div>
 <section id="v-home" class="view">
   <div class="band"><div class="wrap hero">
     <div>
-      <h1>Popular portable antennas, modeled the way you'll really use them</h1>
-      <p class="mute">Doublets, dipoles, end-feds, verticals and more, each with height, length and feed line options. The patterns show net gain after feed line, balun and tuner losses, from NEC-2 over average real ground. Download any model and change it yourself.</p>
+      <h1>Explore, set up and compare portable HF antennas</h1>
+      <p class="mute">Real-ground NEC-2 models with feed line and matching losses included. Download any model and change it yourself.</p>
       <div class="chips" id="heroBands"></div>
       <p class="small mute" id="heroNote"></p>
       <p class="small mute" style="margin:14px 0 6px">Show on the chart (up to 5):</p><div class="chips" id="heroPick" style="gap:6px"></div>
     </div>
-    <div class="box"><div class="chips" style="margin:0 0 8px"><button data-hview="pat" id="hvPat">Pattern</button><button data-hview="line" id="hvLine">Gain by angle</button></div><svg class="chart" id="heroChart" height="340" role="img" aria-label="Elevation patterns of each design"></svg></div>
+    <div class="box"><div class="chips" style="margin:0 0 8px"><button data-hview="pat" id="hvPat">Pattern</button><button data-hview="line" id="hvLine">Gain by angle</button></div><svg class="chart" id="heroChart" height="300" role="img" aria-label="Elevation patterns of each design"></svg></div>
   </div></div>
 
   <div class="band alt"><div class="wrap">
@@ -106,20 +108,20 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 
   <div class="band"><div class="wrap">
     <h2>Side by side on <span id="tblBandName">20 m</span></h2>
-    <div class="chips"><span id="tblBands" class="chips" style="margin:0"></span><label class="small mute" style="align-self:center">Compare at <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option><option value="25">25°</option><option value="30">30°</option></select></label></div>
+    <div class="chips"><span id="tblBands" class="chips" style="margin:0"></span><label class="small mute" style="align-self:center">Compare at <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option><option value="25">25°</option><option value="30">30°</option><option value="45">45°</option><option value="60">60°</option><option value="75">75°</option></select></label></div>
     <div class="tbl"><table id="tbl"><thead><tr>
-      <th data-k="name">Design</th><th class="n" data-k="gmax">Peak</th><th class="n" data-k="gA">At <span class="angT">5</span>°</th><th class="n" data-k="to">Takeoff</th><th class="n" data-k="loss">Lost before the sky</th><th class="n" data-k="swr">SWR at radio</th><th data-k="sup">Supports</th></tr></thead><tbody></tbody></table></div>
-    <p class="small mute">Net dBi in the best direction over average ground (εr 13, 5 mS/m), at each design's default build (30 ft) or the one you last picked on its page.</p>
+      <th data-k="name">Design</th><th class="n" data-k="gmax">Peak</th><th class="n" data-k="gA">At <span class="angT">5</span>°</th><th class="n" data-k="to">Takeoff</th><th class="n" data-k="loss">Total modeled loss</th><th class="n" data-k="swr">SWR at radio</th><th data-k="sup">Supports</th></tr></thead><tbody></tbody></table></div>
+    <p class="small mute">Net dBi in the best direction over average ground (εr 13, 5 mS/m), at each design's default build (wire antennas on a 40 ft mast; each row's setup is listed under its name).</p>
   </div></div>
 
   <div class="band alt" id="compare"><div class="wrap">
     <h2>Compare two</h2>
-    <div class="chips"><select id="cA" aria-label="First design"></select><span class="mute" style="align-self:center">vs</span><select id="cB" aria-label="Second design"></select><select id="cBand" aria-label="Band"></select><label class="small mute" style="align-self:center">Compare at <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option><option value="25">25°</option><option value="30">30°</option></select></label><select id="cH" aria-label="Height for both"><option value="20">Up at 20 ft</option><option value="30" selected>Up at 30 ft</option><option value="40">Up at 40 ft</option><option value="mine">Each as I set it on its page</option><option value="custom">Custom (set below)</option></select><button id="cLink" type="button">Copy link</button><input id="cLinkTxt" readonly aria-label="Link to this comparison" style="display:none;flex:1 1 260px;font-size:13px"></div>
+    <div class="chips"><select id="cA" aria-label="First design"></select><span class="mute" style="align-self:center">vs</span><select id="cB" aria-label="Second design"></select><select id="cBand" aria-label="Band"></select><label class="small mute" style="align-self:center">Compare at <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option><option value="25">25°</option><option value="30">30°</option><option value="45">45°</option><option value="60">60°</option><option value="75">75°</option></select></label><select id="cH" aria-label="Height for both"><option value="20">Up at 20 ft</option><option value="30" selected>Up at 30 ft</option><option value="40">Up at 40 ft</option><option value="mine">Each as I set it on its page</option><option value="custom">Custom (set below)</option></select><button id="cLink" type="button">Copy link</button><input id="cLinkTxt" readonly aria-label="Link to this comparison" style="display:none;flex:1 1 260px;font-size:13px"></div>
     <div class="grid2 cset"><div class="box" id="cOptA"></div><div class="box" id="cOptB"></div></div>
     <div id="cSum"></div>
     <div class="grid2">
       <div class="box"><h3 id="cAzT">Azimuth</h3><svg class="chart" id="cAz" height="290"></svg></div>
-      <div class="box"><h3>Elevation, slice through each one's strongest direction</h3><svg class="chart" id="cEl" height="290"></svg></div>
+      <div class="box"><h3 id="cElT">Elevation, slice through each one's strongest direction</h3><div class="chips" style="margin:0 0 4px"><button data-cview="pat" id="cvPat" style="min-height:30px;padding:3px 10px;font-size:13px">Pattern</button><button data-cview="line" id="cvLine" style="min-height:30px;padding:3px 10px;font-size:13px">Gain by angle</button></div><svg class="chart" id="cEl" height="290"></svg></div>
     </div>
     <p class="small mute" id="cNote"></p>
   </div></div>
@@ -140,7 +142,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
   </div></div>
 
   <div class="band alt"><div class="wrap">
-    <h2>Set it up your way</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><h2 style="margin:0 auto 0 0">Set it up your way</h2><button type="button" id="aReset">Reset to default</button><button type="button" id="aShare">Copy link</button></div><input id="aShareTxt" readonly aria-label="Link to this setup" style="display:none;width:100%;margin-top:8px;font-size:13px">
     <div class="ctl" id="aOpts"></div>
     <div class="chips" id="aPre" style="margin:14px 0 0"></div>
     <div class="chips" id="aMatch" style="margin:10px 0 0"></div>
@@ -151,8 +153,8 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
     </div>
     <div class="chips" id="aBands" style="margin-top:18px"></div>
     <div class="grid2">
-      <div class="box"><h3>Elevation pattern</h3><p class="small" id="aLeg" style="margin:0 0 6px"></p><svg class="chart" id="aEl" height="290"></svg><p class="small mute">A slice through the antenna's strongest direction (front on the right), in net dBi after all losses. The peak and "your chosen angle" figures use the best gain over every direction, which can be a little higher than this slice. Hover, tap or scroll on a chart to read any angle.</p></div>
-      <div class="box"><h3 id="aAzT">Azimuth</h3><div class="chips" style="margin:0 0 6px"><button data-azm="dx" id="azDx">At your chosen angle</button><button data-azm="peak" id="azPk">At the peak angle</button><label class="small mute" style="align-self:center">Chosen angle <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option><option value="25">25°</option><option value="30">30°</option></select></label></div><svg class="chart" id="aAz" height="290"></svg><p class="small mute">The copper sketch is the antenna seen from above, turned the same way as the pattern (a dot is a vertical whip). The dashed line runs through its strongest direction: the elevation chart is a slice along that line, with the front on its right.</p></div>
+      <div class="box"><h3>Elevation pattern</h3><p class="small" id="aLeg" style="margin:0 0 6px"></p><svg class="chart" id="aEl" height="290"></svg><p class="small mute">A slice through the antenna's strongest direction (front on the right), in net dBi after all losses. The peak and "your chosen angle" figures use the best gain over every direction, which can be a little higher than this slice. Hover or tap a chart to read any angle. Click it first to step with the scroll wheel or arrow keys.</p></div>
+      <div class="box"><h3 id="aAzT">Azimuth</h3><div class="chips" style="margin:0 0 6px"><button data-azm="dx" id="azDx">At your chosen angle</button><button data-azm="peak" id="azPk">At the peak angle</button><label class="small mute" style="align-self:center">Chosen angle <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option><option value="25">25°</option><option value="30">30°</option><option value="45">45°</option><option value="60">60°</option><option value="75">75°</option></select></label></div><svg class="chart" id="aAz" height="290"></svg><p class="small mute">The copper sketch is the antenna seen from above, turned the same way as the pattern (a dot is a vertical whip). The dashed line runs through its strongest direction: the elevation chart is a slice along that line, with the front on its right.</p></div>
     </div>
   </div></div>
 
@@ -184,7 +186,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
   <div class="band alt"><div class="wrap">
     <h2 id="hTitle"></h2>
     <p class="mute" id="hSub"></p>
-    <div class="chips" style="margin:0 0 8px"><label class="small mute" style="align-self:center">Compare at <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option><option value="25">25°</option><option value="30">30°</option></select></label></div>
+    <div class="chips" style="margin:0 0 8px"><label class="small mute" style="align-self:center">Compare at <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option><option value="25">25°</option><option value="30">30°</option><option value="45">45°</option><option value="60">60°</option><option value="75">75°</option></select></label></div>
     <div class="tbl"><table id="heat"></table></div>
   </div></div>
 
@@ -218,6 +220,50 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
   </div></div>
 </section>
 
+<section id="v-methods" class="view">
+  <div class="band"><div class="wrap" style="max-width:860px">
+    <h1>How the antennas are modeled</h1>
+    <p class="mute" style="font-size:18px">Every number on this site comes from the same steps, so designs can be compared fairly. Here is what is modeled, what is assumed, and where the limits are.</p>
+    <h2>1. The antenna: NEC-2 over real ground</h2>
+    <ul>
+      <li>Each antenna is a wire model run in <b>NEC-2</b> (the open-source nec2c engine) over <b>Sommerfeld real ground</b>, the most accurate ground NEC-2 has. Wires are copper, with the wire size listed on each page.</li>
+      <li>Soils: poor εr 5, 1 mS/m · average εr 13, 5 mS/m · good εr 20, 30 mS/m · salt water εr 81, 5000 mS/m. Average ground is the default. "Salt water" means the whole ground is uniform sea water. It is not a beach with mixed land and water.</li>
+      <li>Patterns are computed every 2° of elevation and 5° of azimuth. Readouts between those points are interpolated.</li>
+      <li>Resonant designs (dipoles, verticals, the 49:1 vertical end-fed and others) are trimmed in NEC for each band, height and soil.</li>
+      <li>The feed segment is the same length as its neighbours (0.5 m). A short feed segment next to long ones made NEC-2 read about 1 dB high, so every model follows this rule.</li>
+    </ul>
+    <h2>2. Radials on the ground</h2>
+    <p>NEC-2 can't model wires lying on or buried in soil. Radials "on the ground" are modeled 6 mm up, the height where NEC-2 matches N6LF's field measurements of radials on the ground (QEX 2009, 40 m: 4, 8, 16 and 32 radials measured 90, 52, 41 and 38 Ω; the model gives 96, 57, 44 and 40 Ω). Raised radials slope from the base down to stakes 6 in up.</p>
+    <h2>3. Where the ground loss goes (an estimate)</h2>
+    <p>NEC-2 gives one number for the total power the ground absorbs. The site splits it in two:</p>
+    <ul>
+      <li><b>At the antenna:</b> soil heated close to the antenna, which radials cut.</li>
+      <li><b>Ground reflection:</b> signal the soil absorbs where it bounces, out to a few wavelengths. This lowers gain at the angles it hits. Only better soil helps.</li>
+    </ul>
+    <p>The split comes from a second NEC run with reflection-coefficient ground (the method MMANA-GAL uses). For low verticals, that run is unreliable, so the split is carried over from the same antenna raised higher. Treat the split as an estimate. The total is NEC-2's.</p>
+    <h2>4. The feed system</h2>
+    <ul>
+      <li><b>Feed line:</b> solved as a lossy transmission line at the real mismatch, so high SWR on the line costs what it should. 450 Ω window line is about 0.2 dB/100 ft at 14 MHz, 600 Ω open wire about 0.14 dB/100 ft, and 300 Ω uses DX Engineering's loss data. Coax uses published loss figures.</li>
+      <li><b>Baluns and transformers:</b> fixed typical losses: 1:1 current balun 0.1 dB, choke 0.05 dB, 4:1 0.3 dB, 9:1 0.5 dB, 49:1 0.7 dB. Real transformer loss changes with band and core. The 49:1 figure is a typical value for a well-built one.</li>
+      <li><b>Tuner:</b> an L-network at the radio with coil Q 100, used whenever the SWR at the radio would be over 1.5:1. It can match anything, so "1.0:1 after the tuner" is a theoretical match. Each page shows what the tuner sees and flags anything over 10:1, which many tuners can't match.</li>
+      <li><b>Resonant antennas</b> are shown as matched (about 1:1), on the assumption you trim them for best SWR in the field. Each page also gives the model's SWR at resonance, untrimmed, and an "as modeled" switch.</li>
+    </ul>
+    <h2>5. Checks</h2>
+    <ul>
+      <li>A free-space half-wave dipole gives 2.1 dBi and about 72 Ω. A quarter-wave over perfect ground gives 5.1 dBi and about 36 Ω.</li>
+      <li>Every design is re-run over perfect ground: power radiated plus wire loss has to equal power in, within 3%.</li>
+      <li>On-ground radials are checked against N6LF's measurements (above).</li>
+      <li>Where designers published their own models (L.B. Cebik, KJ6ER), the feed-point impedances here land close to theirs. Gains land within about 1 dB of theirs; most of the gap is the soil each of us assumed.</li>
+    </ul>
+    <p>The script that runs all of these checks, <code>validate.py</code>, is in the <a href="https://github.com/K5OHY/antenna-bench" target="_blank" rel="noopener">GitHub repository</a> with the model builder, <code>gen4.py</code>.</p>
+    <h2>6. What isn't modeled</h2>
+    <ul>
+      <li>Common-mode current on the feed line, coax shields and masts. The feed line is assumed to leave at right angles and be choked.</li>
+      <li>Trees, buildings, uneven or layered soil.</li>
+      <li>Real tuner limits, and transformer loss that changes with band.</li>
+    </ul>
+  </div></div>
+</section>
 <section id="v-start-here" class="view">
   <div class="band"><div class="wrap">
     <h1>Model it yourself: open a model and make it yours</h1>
@@ -247,7 +293,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 </section>
 </main>
 
-<footer class="band"><div class="wrap">Antennas modeled in NEC-2 (nec2c) over average Sommerfeld ground (εr 13, 5 mS/m). Feed lines are solved as lossy transmission lines (window line 450 Ω about 0.2 dB/100 ft at 14 MHz, 300 Ω from DXE loss data, 600 Ω homemade open wire about 0.14 dB/100 ft); the tuner is an L-network at the radio with coil Q 100, used when the SWR is over 1.5; baluns use typical fixed losses (1:1 0.1 dB, 4:1 0.3 dB, choke 0.05 dB, 49:1 0.7 dB). The reflection-coefficient rows use NEC's reflection-coefficient ground (the method MMANA-GAL uses), not MMANA itself. Model checks: a free-space dipole gives 2.08 dBi and 75 Ω, a quarter-wave over perfect ground 5.1 dBi and 37 Ω, and every design balances input power against radiated power plus wire loss within 3% over perfect ground. <span id="gcVisits"></span></div></footer>
+<footer class="band"><div class="wrap"><a href="#methods">How it's modeled</a>. Antennas modeled in NEC-2 (nec2c) over average Sommerfeld ground (εr 13, 5 mS/m). Feed lines are solved as lossy transmission lines (window line 450 Ω about 0.2 dB/100 ft at 14 MHz, 300 Ω from DXE loss data, 600 Ω homemade open wire about 0.14 dB/100 ft); the tuner is an L-network at the radio with coil Q 100, used when the SWR is over 1.5; baluns use typical fixed losses (1:1 0.1 dB, 4:1 0.3 dB, choke 0.05 dB, 49:1 0.7 dB). The reflection-coefficient rows use NEC's reflection-coefficient ground (the method MMANA-GAL uses), not MMANA itself. Model checks: a free-space dipole gives 2.08 dBi and 75 Ω, a quarter-wave over perfect ground 5.1 dBi and 37 Ω, and every design balances input power against radiated power plus wire loss within 3% over perfect ground. <span id="gcVisits"></span></div></footer>
 
 <script>
 {
@@ -358,7 +404,7 @@ const LEN=(w,i)=>Math.hypot(w[i][3]-w[i][0],w[i][4]-w[i][1],w[i][5]-w[i][2])/0.3
 const META={
  doublet:{name:'Doublet',short:'One wire, window line and a tuner for every band from 40 to 10 m.',sup:'1 mast, 2 tie-offs',feed:{line:'ll450',len:54,bal:'1:1'},bals:['1:1','4:1'],
   vids:[YT('eSS1dw3e5Oc','The Doublet: Best Multi-Band Antenna?'),YT('CxpK4-N2K9Q','An Efficient Portable Antenna: 66 ft Doublet with 300 Ohm Line'),YT('cvr6DvFZIuk','NorCal Doublet: Great Idea, but not Perfect'),YT('0ZBsUXsak9Y','Rigid V-Dipole Revisited: Multiband Doublet Conversion'),YT('-lY9WkxCMBA','OCF Whip Doublet: Work Every Band from 20 to 10 Meters'),YT('21W7lu5dmKo','Portable 40m Loop: Turning My Doublet Into a Horizontal Loop'),YT('XRBkF_19Krg','44 ft whip doublet (Short)',1),YT('yEqlAu5_O0Y','Doublets are great for portable (Short)',1),YT('kWmS_48Q2aA','CW POTA with the FT-891 and NorCal doublet (Short)',1)],reads:['abd','edu6','d44','d102','d135','vang'],playlist:true,
-  geo:o=>`${o.len} ft of 18 AWG, center at ${o.apex} ft`+(o.len===93?'. The ZS6BKW length, here fed like any doublet; the classic ZS6BKW uses about 40 ft of 450 Ω line and then coax':'')},
+  geo:o=>`${o.len} ft of 18 AWG, center at ${o.apex} ft`+(o.len===93?'. This is the ZS6BKW length, but fed like any doublet here: the real ZS6BKW adds about 40 ft of 450 Ω line as a matching section, then coax, and that section isn\'t modeled':'')},
  dipole:{name:'Half-wave dipole',short:'The reference antenna: a resonant half-wave on coax, cut for any band from 80 to 10 m.',sup:'1 mast, 2 tie-offs',feed:{line:'rg8x',len:50,bal:'1:1 choke'},bals:['1:1 choke'],
   vids:[YT('R1ZzjqHnc4E','Dipole vs Vertical for DX: Why Ground Matters'),YT('PJ4i3W5rRGI','DIY Rigid V-Dipole: Build, Radiation Patterns & Field Test'),YT('Ga-SmFOKoz0','Compare Antennas with RBN: Dipole vs. 40m Loop')],reads:['ivp','lobe','swr'],
   geo:(o,w)=>w?`Legs of ${(LEN(w,1)+0.82).toFixed(1)} ft each, trimmed to resonance on ${bname(S.abnd)}, center at ${o.h} ft (${(o.h*BF[S.abnd]/983.6).toFixed(2)} λ)`:`Half-wave dipole, center at ${o.h} ft`},
@@ -421,7 +467,7 @@ function azCut(r,a){const E=r.azE;if(!E)return r.az;const ks=Object.keys(E).map(
 function atAng(r,a){const f=(A)=>{const x=a/2,i=Math.floor(x),t=x-i;return A[i]+(A[Math.min(i+1,A.length-1)]-A[i])*t;};return r.elM?f(r.elM):Math.max(f(r.elA),f(r.elB));}
 let HERO0=['dipole','vertical','efhw'];
 const HCOL=['#e8834a','#6cc3b0','#c9b8ff','#f0d36a','#f08bb4'];
-const S={hv:'pat',hero:HERO0,azm:'peak',ang:5,band:'20m',tband:'20m',sort:'gmax',dir:-1,ant:null,abnd:'20m',show:'maa'};
+const S={hv:'pat',hero:HERO0,azm:'peak',ang:5,band:'20m',tband:'20m',sort:'gA',dir:-1,ant:null,abnd:'20m',show:'maa'};
 function setup(id){const m=META[id],s=SET[id]||{};const o={};D[id].opts.forEach(q=>o[q.k]=s.o&&q.vals.includes(s.o[q.k])?s.o[q.k]:q.dflt);const f=Object.assign({},m.feed,s.f||{});if(!m.bals.includes(f.bal))f.bal=m.feed.bal;return {o,f};}
 const KJ='https://kj6er.net/#featured-designs';
 const DOCS={
@@ -434,10 +480,11 @@ const PRESETS={doublet:[['Window line to a 1:1 balun at the tuner',{line:'ll450'
 const ALLB=['80m','60m','40m','30m','20m','17m','15m','12m','10m'];
 const RES={dipole:ALLB,halfsquare:['20m'],vertical:['40m','30m','20m','17m','15m','12m','10m'],efhw:['40m','20m','15m','10m'],linked:ALLB,delta:['20m'],array:['20m','17m','15m','12m','10m'],challenger:['20m','17m','15m','12m','10m'],marauder:['20m','17m','15m','12m','10m'],efhwv:['20m','10m'],vdipole:(o)=>o.len==='res'};
 const isRes=(id,b,o)=>{const R=RES[id];return typeof R==='function'?R(o):!!(R&&R.includes(b));};
+const GROUPS=[['Wire antennas',['doublet','dipole','linked','loop','efhw','efrw','delta']],['Verticals',['vertical','vdipole','efhwv','rybakov','challenger']],['Directional',['halfsquare','array','marauder']]];
 const HORIZ=new Set(['doublet','dipole','loop','linked']);
 const HK={linked:'apex',efrw:'top',doublet:'apex',dipole:'h',efhw:'top',loop:'h',halfsquare:'top'};
 function cmpSetup(id,hv,b='20m'){if(hv==='mine')return setup(id);const s=dflt(id);if(HK[id])s.o[HK[id]]=+hv;s.f.len=+hv+20;return s;}
-function m2(id,s){return D[id].opts.map(q=>{const v=s.o[q.k],t=optLabel(q,v,false);return v==='res'?'half-wave trimmed for the band':q.k==='base'?(v?`raised ${v} ft`:'on the ground'):q.k==='nrad'?`${v} radials`:q.k==='gnd'?(v==='salt'?'salt water':t.toLowerCase()+' ground'):q.k==='shape'?t.replace(/^./,ch=>ch.toLowerCase()):q.label.toLowerCase()+' '+t;}).join(', ');}
+function m2(id,s){return D[id].opts.map(q=>{const v=s.o[q.k],t=optLabel(q,v,false);return v==='res'?'half-wave trimmed for the band':q.k==='base'?(v?`raised ${v} ft`:'on the ground'):q.k==='nrad'?`${v} radials`:q.k==='gnd'?(v==='salt'?'salt water':t.toLowerCase()+' ground'):q.k==='shape'?t.replace(/^./,ch=>ch.toLowerCase()):q.k==='mount'?t.toLowerCase()+' radials':q.label.toLowerCase()+' '+t;}).join(', ');}
 function dflt(id){const o={};D[id].opts.forEach(q=>o[q.k]=q.dflt);return {o,f:Object.assign({},META[id].feed)};}
 const key=o=>Object.keys(o).sort().map(k=>o[k]).join('|');
 const geo=(id,o)=>D[id].geos[key(o)];
@@ -477,7 +524,7 @@ function system(id,s,b){
   if(split)losses.push([rad?'Ground near the base (radials help)':'Ground near the antenna',fe*gnear],[hz?'Ground reflection (mostly high angles)':rad?'Ground reflection (only better soil helps)':'Ground reflection',fe*gfar]);
   else losses.push(['Ground',fe*gtot]);
   losses.push(['Wire',fe*r.cond]);
-  return {r,g,fe,sh,swr:sw,raw,res,tuner:!res&&sw>1.5,losses,gnear,gfar,rad:fe*hm,g10:r.g10+sh,g15:r.g15+sh,gA:atAng(r,S.ang)+sh,gmax:r.gmax+sh,to:r.to,
+  return {r,g,fe,sh,swr:sw,zt:Z,raw,res,tuner:!res&&sw>1.5,losses,gnear,gfar,rad:fe*hm,g10:r.g10+sh,g15:r.g15+sh,gA:atAng(r,S.ang)+sh,gmax:r.gmax+sh,to:r.to,
     elA:r.elA.map(v=>v+sh),elB:r.elB.map(v=>v+sh),elM:(r.elM||r.elA).map(v=>v+sh),az:azCut(r,S.azm==='peak'?r.to:S.ang).map(v=>v+sh),azEl:S.azm==='peak'?r.to:S.ang};
 }
 
@@ -526,7 +573,7 @@ function topView(F,W,az){
   return s+'</g>';}
 function drawAz(svg,ser,W){const F=frame(svg,false);let s=F.s;
   ser.forEach((q,i)=>{s+=`<path d="M${azFine(q.az).map((g,k)=>{const t=(90-k)*Math.PI/180;return (F.cx+F.r(g)*Math.cos(t)).toFixed(1)+','+(F.cy-F.r(g)*Math.sin(t)).toFixed(1)}).join('L')}Z" fill="${i?'none':q.c+'22'}" stroke="${q.c}" stroke-width="2"/>`;});if(W)s+=topView(F,W,ser[0].az);s+='<g class="leg">';ser.forEach((q,i)=>{if(q.label)s+=`<text x="6" y="${18+i*20}" style="fill:${q.c};font-weight:600;font-size:14px">${esc(q.label)}</text>`;});s+='</g>';svg.innerHTML=s+'<g class="cur"></g>';svg._st={half:false,ser,F};if(svg._ang!=null)cursor(svg,svg._ang);}
-function sketch(svg,W,big){
+function sketch(svg,W,big,ex){
   const w=svg.clientWidth||300,h=+svg.getAttribute('height')||110;
   /* oblique view: depth (y) goes up and to the right, so loops and radials show their shape */
   const ys=W.flatMap(v=>[v[1],v[4]]),y0=Math.min(...ys),KX=0.5,KZ=0.32,px=(x,y)=>x+KX*(y-y0),pz=(z,y)=>z+KZ*(y-y0);
@@ -535,6 +582,7 @@ function sketch(svg,W,big){
   const pad=big?34:14,sc=Math.min((w-2*pad)/Math.max(x1-x0,1),(h-2*pad)/z1),X=x=>w/2+(x-(x0+x1)/2)*sc,Z=z=>h-pad-z*sc;
   let s=`<rect x="0" y="${Z(0)}" width="${w}" height="${h-Z(0)}" fill="#1e2b1f"/>`;
   W.forEach(v=>{s+=`<line x1="${X(px(v[0],v[1]))}" y1="${Z(pz(v[2],v[1]))}" x2="${X(px(v[3],v[4]))}" y2="${Z(pz(v[5],v[4]))}" stroke="#e8834a" stroke-width="${big?3:2.2}" stroke-linecap="round"/>`;});
+  if(ex&&W[ex[0]-1]){const v=W[ex[0]-1],t=(ex[1]-0.5)/(v[7]||1),fx=v[0]+(v[3]-v[0])*t,fy=v[1]+(v[4]-v[1])*t,fz=v[2]+(v[5]-v[2])*t;s+=`<circle cx="${X(px(fx,fy))}" cy="${Z(pz(fz,fy))}" r="${big?5.5:4}" fill="#ece6d9" stroke="#0e1916" stroke-width="1.5"><title>Feed point</title></circle>`;if(big)s+=`<circle cx="${w-92}" cy="14" r="5" fill="#ece6d9"/><text x="${w-82}" y="18">feed point</text>`;}
   if(big)s+=`<line x1="12" y1="${Z(zr)}" x2="12" y2="${Z(0)}" stroke="#a3b1aa"/><text x="18" y="${(Z(zr)+Z(0))/2}">${(zr/0.3048).toFixed(0)} ft</text>`+(xr/0.3048>=1?`<text x="${w-8}" y="${Z(0)+18}" text-anchor="end">${(xr/0.3048).toFixed(0)} ft across</text>`:'');
   svg.innerHTML=s;
 }
@@ -542,25 +590,30 @@ function sketch(svg,W,big){
 /* ---------- home ---------- */
 function renderHero(){
   $('heroBands').innerHTML=['40m','20m','15m','10m'].map(b=>`<button class="${b===S.band?'on':''}" data-b="${b}">${bname(b)}</button>`).join('');
-  $('heroPick').innerHTML=IDS.map(id=>{const on=S.hero.includes(id),hc=HCOL[S.hero.indexOf(id)];return `<button class="${on?'on':''}" data-hp="${id}" style="font-size:13px;padding:5px 10px${on?`;background:${hc};border-color:${hc}`:''}">${esc(META[id].name)}</button>`}).join('');
+  $('heroPick').innerHTML=GROUPS.map(([gn,ids])=>`<div class="hgrp"><span class="small mute">${gn}</span>`+ids.filter(id=>META[id]).map(id=>{const on=S.hero.includes(id),hc=HCOL[S.hero.indexOf(id)];return `<button class="${on?'on':''}" data-hp="${id}" style="font-size:13px;padding:4px 9px;min-height:32px${on?`;background:${hc};border-color:${hc}`:''}">${esc(META[id].name)}</button>`}).join('')+'</div>').join('');
   const ser=S.hero.filter(id=>META[id]).map(id=>[id,system(id,dflt(id),S.band)]).filter(x=>x[1]).sort((a,b)=>b[1].gmax-a[1].gmax)
     .map(([id,q])=>({A:q.elA,B:q.elB,M:q.elM,c:HCOL[S.hero.indexOf(id)],label:`${META[id].name} ${fmt(q.gmax)} at ${q.to}°`}));
   const hc=$('heroChart');hc._ang=null;if(S.hv==='line')drawLine(hc,ser);else drawEl(hc,ser);$('hvPat').className=S.hv==='pat'?'on':'';$('hvLine').className=S.hv==='line'?'on':'';
   const miss=IDS.filter(id=>S.hero.includes(id)&&!geo(id,dflt(id).o).b[S.band]).map(id=>META[id].name);
   $('heroNote').textContent=`${bname(S.band)}: peak net dBi and takeoff angle beside each name.`+(miss.length?` Single-band designs not on this band: ${miss.join(', ')}.`:'');
 }
+function cardFacts(id){const d=dflt(id),bs=BORDER.filter(b=>system(id,d,b)),qs=bs.map(b=>system(id,d,b)),nt=qs.filter(q=>q.tuner).length;
+  const span=bs.length>1?`${bname(bs[0]).replace(' m','')}–${bname(bs[bs.length-1])}`:bname(bs[0])+' only';
+  const allRes=qs.every(q=>q.res);
+  return [bs.length<2?`Single band · ${span}`:id==='linked'?`Multiband with links · ${span}`:allRes?`Cut for one band at a time · ${span}`:`Multiband · ${span}`,nt===0?'No tuner':nt===qs.length?'Tuner needed':'Tuner on some bands'];}
 function renderCards(){
-  $('cards').innerHTML=IDS.map(id=>{const m=META[id],q=system(id,dflt(id),'20m');
-    return `<a class="card" href="#${id}"><svg data-sk="${id}" height="110"></svg><h3 style="margin:6px 0 0">${esc(m.name)}</h3><span class="mute small">${esc(m.short)}</span>
-    <span><span class="big">${fmt(q.gmax)}</span> <span class="mute">dBi peak at ${q.to}° on 20 m</span></span><span class="small mute">${fmt(q.gA)} dBi at ${S.ang}°, your chosen angle</span><span class="small mute">${m.vids.length?m.vids.length+' video'+(m.vids.length>1?'s':''):'No video yet'} · ${esc(m.sup)}</span></a>`}).join('');
-  document.querySelectorAll('[data-sk]').forEach(el=>sketch(el,geo(el.dataset.sk,setup(el.dataset.sk).o).w,false));
+  $('cards').innerHTML=GROUPS.map(([gn,ids])=>`<h3 class="cgrp">${gn}</h3>`+ids.filter(id=>META[id]).map(id=>{const m=META[id],q=system(id,dflt(id),'20m')||system(id,dflt(id),BORDER.find(b=>system(id,dflt(id),b))),f=cardFacts(id),bn=bname(BORDER.find(b=>system(id,dflt(id),b)===q)||'20m');
+    return `<a class="card" href="#${id}"><svg data-sk="${id}" height="110"></svg><h3 style="margin:6px 0 0">${esc(m.name)}</h3><span class="small" style="color:var(--cu2)">${f[0]}</span>
+    <span><span class="big">${fmt(q.gmax)}</span> <span class="mute">dBi peak at ${q.to}° · ${bn}</span></span><span class="small mute">${fmt(q.gA)} dBi at ${S.ang}°, your chosen angle</span><span class="small mute">${f[1]} · ${esc(m.sup)}</span></a>`}).join('')).join('');
+  document.querySelectorAll('[data-sk]').forEach(el=>{const g=geo(el.dataset.sk,dflt(el.dataset.sk).o);sketch(el,g.w,false,g.ex);});
 }
 function renderTable(){
   const b=S.tband;$('tblBandName').textContent=bname(b);
   $('tblBands').innerHTML=BORDER.filter(x=>IDS.some(id=>system(id,dflt(id),x))).map(x=>`<button class="${x===b?'on':''}" data-tb="${x}">${bname(x)}</button>`).join('');
-  const rows=IDS.map(id=>{const q=system(id,dflt(id),b);return q&&{id,name:META[id].name,gA:q.gA,gmax:q.gmax,to:q.to,loss:-dB(q.rad),swr:q.swr,res:q.res,sup:META[id].sup}}).filter(Boolean);
+  const rows=IDS.map(id=>{const q=system(id,dflt(id),b),d=dflt(id);return q&&{id,setup:m2(id,d)+', '+d.f.len+' ft of '+LINES[d.f.line].n,name:META[id].name,gA:q.gA,gmax:q.gmax,to:q.to,loss:-dB(q.rad),swr:q.swr,res:q.res,sup:META[id].sup}}).filter(Boolean);
   rows.sort((a,c)=>(a[S.sort]>c[S.sort]?1:-1)*S.dir);
-  document.querySelector('#tbl tbody').innerHTML=rows.map(r=>`<tr><td><a href="#${r.id}">${esc(r.name)}</a></td><td class="n">${fmt(r.gmax)}</td><td class="n">${fmt(r.gA)}</td><td class="n">${r.to}°</td><td class="n">${r.loss.toFixed(1)} dB</td><td class="n">${r.res?'≈1:1 <span class="mute small">trimmed, no tuner</span>':r.swr>1.5?`1.0:1 <span class="mute small">via tuner (${r.swr>99?'99+':r.swr.toFixed(1)}:1 into it)</span>`:r.swr.toFixed(1)+':1'}</td><td>${esc(r.sup)}</td></tr>`).join('');
+  document.querySelectorAll('#tbl th[data-k]').forEach(th=>{th.classList.toggle('on',th.dataset.k===S.sort);th.classList.toggle('up',th.dataset.k===S.sort&&S.dir>0);});
+  document.querySelector('#tbl tbody').innerHTML=rows.map(r=>`<tr><td><a href="#${r.id}">${esc(r.name)}</a><div class="small mute">${esc(r.setup)}</div></td><td class="n">${fmt(r.gmax)}</td><td class="n">${fmt(r.gA)}</td><td class="n">${r.to}°</td><td class="n">${r.loss.toFixed(1)} dB</td><td class="n">${r.res?'≈1:1 <span class="mute small">trimmed, no tuner</span>':r.swr>1.5?`tuner <span class="mute small">(${r.swr>99?'99+':r.swr.toFixed(1)}:1 into it${r.swr>10?', hard to match':''})</span>`:r.swr.toFixed(1)+':1'}</td><td>${esc(r.sup)}</td></tr>`).join('');
 }
 const CS={A:null,B:null};
 function cmpCtl(side,id,st){
@@ -587,7 +640,9 @@ function renderCompare(fresh){
   const desc=(id,s)=>`${META[id].name}: ${m2(id,s)}, ${s.f.len} ft of ${LINES[s.f.line].n}`;
   $('cNote').textContent='Net gain after feed line, balun and tuner losses. '+desc(a,sa)+'. '+desc(c,sb)+'.';
   {const top=$('cEl').getBoundingClientRect().top-document.querySelector('#compare h2').getBoundingClientRect().top,ch=String(Math.round(Math.max(220,Math.min(360,innerHeight-64-top-30))));$('cEl').setAttribute('height',ch);$('cAz').setAttribute('height',ch);}
-  drawEl($('cEl'),[{A:A.elA,B:A.elB,c:COL[0],label:`${META[a].name} ${fmt(pk(A))}`},{A:B.elA,B:B.elB,c:COL[1],label:`${META[c].name} ${fmt(pk(B))}`}]);$('cAzT').textContent=`Azimuth at ${S.ang}°, both antennas`;const azS=x=>{const sh=x.elA[0]-x.r.elA[0];return azCut(x.r,S.ang).map(v=>v+sh);};drawAz($('cAz'),[{az:azS(A),c:COL[0],label:META[a].name},{az:azS(B),c:COL[1],label:META[c].name}]);
+  {const sr=[{A:A.elA,B:A.elB,M:A.elM,c:COL[0],label:`${META[a].name} ${fmt(pk(A))}`},{A:B.elA,B:B.elB,M:B.elM,c:COL[1],label:`${META[c].name} ${fmt(pk(B))}`}];$('cEl')._ang=null;
+   if(S.cv==='line'){drawLine($('cEl'),sr);$('cElT').textContent='Gain by elevation angle, best direction at each angle';}else{drawEl($('cEl'),sr);$('cElT').textContent="Elevation, slice through each one's strongest direction";}
+   $('cvPat').className=S.cv==='line'?'':'on';$('cvLine').className=S.cv==='line'?'on':'';}$('cAzT').textContent=`Azimuth at ${S.ang}°, both antennas`;const azS=x=>{const sh=x.elA[0]-x.r.elA[0];return azCut(x.r,S.ang).map(v=>v+sh);};drawAz($('cAz'),[{az:azS(A),c:COL[0],label:META[a].name},{az:azS(B),c:COL[1],label:META[c].name}]);
 }
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.cs)return;const st=CS[t.dataset.cs].s,[g,k]=t.dataset.k.split('.'),id=CS[t.dataset.cs].id;
   if(g==='o'){const q=D[id].opts.find(x=>x.k===k);st.o[k]=q.vals.find(v=>String(v)===t.value);vFeed(id,k,st.o[k],st);}else st.f[k]=k==='len'?+t.value:t.value;
@@ -603,16 +658,28 @@ function applyCmpLink(q){const p=new URLSearchParams(q);['a','b'].forEach((x,i)=
   const mk=(sd,id)=>{const st=dflt(id);D[id].opts.forEach(q=>{const v=p.get(sd+'.o.'+q.k);if(v==null)return;const m=q.vals.find(x=>String(x)===v);if(m!==undefined)st.o[q.k]=m;});
     if(!p.get(sd+'.f.line'))vFeed(id,'len',st.o.len,st);const ln=p.get(sd+'.f.line');if(ln&&LINES[ln])st.f.line=ln;const bl=p.get(sd+'.f.bal');if(bl&&META[id].bals.includes(bl))st.f.bal=bl;const le=+p.get(sd+'.f.len');if(le>0&&le<=300)st.f.len=le;return {id,s:st};};
   CS.A=mk('A',a);CS.B=mk('B',c);
-  const an=+p.get('ang');if([3,5,10,15,20,25,30].includes(an)){S.ang=an;syncAng();}
+  const an=+p.get('ang');if([3,5,10,15,20,25,30,45,60,75].includes(an)){S.ang=an;syncAng();}
   const b=p.get('band');if(b&&BORDER.includes(b))$('cBand').innerHTML=`<option value="${b}" selected>${bname(b)}</option>`;}
 $('cLink').addEventListener('click',()=>{const u=cmpLink(),t=$('cLinkTxt');t.value=u;t.style.display='';t.select();
   const ok=()=>{t.style.display='none';$('cLink').textContent='Link copied';setTimeout(()=>$('cLink').textContent='Copy link',2000);};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(ok,()=>{try{document.execCommand('copy');ok();}catch(e){}});else{try{document.execCommand('copy');ok();}catch(e){}}});
 document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#compare'))$('cLinkTxt').style.display='none';});
+
+/* antenna page: reset and share link (#id?o.k=v&f.k=v) */
+function antLink(){const id=S.ant,st=setup(id),p=new URLSearchParams();Object.entries(st.o).forEach(([k,v])=>p.set('o.'+k,v));['line','bal','len','asm'].forEach(k=>{if(st.f[k]!=null&&st.f[k]!==false)p.set('f.'+k,st.f[k]);});p.set('band',S.abnd);
+  const base=/github\.io$|localhost|127\.0\.0\.1/.test(location.hostname)?location.origin+location.pathname:'https://k5ohy.github.io/antenna-bench/';return base+'#'+id+'?'+p.toString();}
+function applyAntLink(id,q){const p=new URLSearchParams(q),st=dflt(id);D[id].opts.forEach(o=>{const v=p.get('o.'+o.k);if(v==null)return;const m=o.vals.find(x=>String(x)===v);if(m!==undefined)st.o[o.k]=m;});
+  if(id==='vdipole'&&!p.get('f.line'))vFeed(id,'len',st.o.len,st);
+  const ln=p.get('f.line');if(ln&&LINES[ln])st.f.line=ln;const bl=p.get('f.bal');if(bl&&META[id].bals.includes(bl))st.f.bal=bl;const le=+p.get('f.len');if(le>0&&le<=300)st.f.len=le;if(p.get('f.asm'))st.f.asm=true;
+  SET[id]=st;const b=p.get('band');if(b&&BORDER.includes(b)){S.ant=id;S.abnd=b;}}
+$('aReset').addEventListener('click',()=>{delete SET[S.ant];$('aShareTxt').style.display='none';renderAnt();});
+$('aShare').addEventListener('click',()=>{const u=antLink(),t=$('aShareTxt');t.value=u;t.style.display='';t.select();
+  const ok=()=>{t.style.display='none';$('aShare').textContent='Link copied';setTimeout(()=>$('aShare').textContent='Copy link',2000);};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(ok,()=>{try{document.execCommand('copy');ok();}catch(e){}});else{try{document.execCommand('copy');ok();}catch(e){}}});
 /* ---------- design page ---------- */
 const lcol=n=>/reflection/i.test(n)?'#c4a27a':/ground/i.test(n)?'#8a6b4e':/tuner/i.test(n)?'#f0d36a':/wire/i.test(n)?'#c9b8ff':/balun|transformer|choke/i.test(n)?'#ef6b5b':'#9b7fd1';
 const LAM={0.25:'¼ λ',0.375:'⅜ λ',0.5:'½ λ',0.625:'⅝ λ',0.75:'¾ λ',1:'1 λ'};
-const optLabel=(q,v,ft=true)=>q.k==='size'?`${v} ft (${v>=280?'80':'40'} m loop)`:q.k==='h'&&S.ant==='dipole'&&ft?`${v} ft (${(v*BF[S.abnd]/983.6).toFixed(2)} λ on ${bname(S.abnd)})`:q.k==='base'?(v===0?'On the ground':`Raised ${v} ft`):SHAPE[v]||(v+(q.unit?' '+q.unit:'')+(q.k==='len'&&v===93?' (ZS6BKW)':''));
+const optLabel=(q,v,ft=true)=>q.k==='size'?`${v} ft (${v>=280?'80':'40'} m loop)`:q.k==='h'&&S.ant==='dipole'&&ft?`${v} ft (${(v*BF[S.abnd]/983.6).toFixed(2)} λ on ${bname(S.abnd)})`:q.k==='base'?(v===0?'On the ground':`Raised ${v} ft`):SHAPE[v]||(v+(q.unit?' '+q.unit:'')+(q.k==='len'&&v===93?' (ZS6BKW length)':''));
 function save(){}
 function renderAnt(){
   const id=S.ant,m=META[id],s=setup(id),g=geo(id,s.o);
@@ -620,8 +687,8 @@ function renderAnt(){
   const q=system(id,s,S.abnd),d0=system(id,dflt(id),S.abnd);
   renderGround(id,s,q);
   $('aCrumb').textContent=m.name;$('aName').textContent=m.name;$('aBlurb').textContent=m.short;
-  $('aTiles').innerHTML=[[fmt(q.gmax),'dBi peak, '+bname(S.abnd)],[q.to+'°','takeoff angle'],[(-dB(q.rad)).toFixed(1)+' dB','lost before the sky'],[`${Math.round(q.r.Z[0])}<small style="font-size:20px"> ${q.r.Z[1]<0?'−':'+'} j${Math.abs(Math.round(q.r.Z[1]))}</small>`,'Ω at the feed point'],[q.tuner?'1.0:1':q.res?'≈1:1':q.swr.toFixed(1)+':1',q.tuner?`SWR at the radio after the tuner; the tuner sees ${q.swr>99?'99+':q.swr.toFixed(1)}:1`:q.res?`SWR as built and trimmed, no tuner (bare model: ${q.raw.toFixed(1)}:1)`:'SWR at the radio, no tuner needed']].map(([a,b])=>`<div class="tile"><b>${a}</b><span>${b}</span></div>`).join('');
-  const gw=(g.wb&&g.wb[S.abnd])||g.w;sketch($('aSketch'),gw,true);$('aGeo').textContent=m.geo(s.o,gw)+(g.info&&g.info.ends!==undefined&&s.o.shape!=='flat'?`, ends at ${g.info.ends} ft.`:'.');
+  $('aTiles').innerHTML=[[fmt(q.gmax),'dBi peak, '+bname(S.abnd)],[q.to+'°','takeoff angle'],[(-dB(q.rad)).toFixed(1)+' dB','total modeled loss'],[`${Math.round(q.r.Z[0])}<small style="font-size:20px"> ${q.r.Z[1]<0?'−':'+'} j${Math.abs(Math.round(q.r.Z[1]))}</small>`,'Ω at the feed point'],[q.tuner?'1.0:1':q.res?'≈1:1':q.swr.toFixed(1)+':1',q.tuner?`theoretical match after the tuner. The tuner sees ${q.swr>99?'99+':q.swr.toFixed(1)}:1 (${Math.round(q.zt.r)} ${q.zt.i<0?'−':'+'} j${Math.abs(Math.round(q.zt.i))} Ω)`+(q.swr>10?', more than many tuners can match':''):q.res?`assumed after trimming for best SWR in the field; untrimmed at resonance the model gives ${q.raw.toFixed(1)}:1`:'SWR at the radio, no tuner needed']].map(([a,b])=>`<div class="tile"><b>${a}</b><span>${b}</span></div>`).join('');
+  const gw=(g.wb&&g.wb[S.abnd])||g.w;sketch($('aSketch'),gw,true,g.ex);$('aGeo').textContent=m.geo(s.o,gw)+(g.info&&g.info.ends!==undefined&&s.o.shape!=='flat'?`, ends at ${g.info.ends} ft.`:'.');
   const ae=document.activeElement;if(!(ae&&ae.dataset&&ae.dataset.sl))$('aOpts').innerHTML=D[id].opts.map(o=>o.vals.length>6?`<div><label>${esc(o.label)}: <b id="slv-${o.k}">${esc(optLabel(o,s.o[o.k]))}</b></label><input type="range" min="0" max="${o.vals.length-1}" step="1" value="${o.vals.indexOf(s.o[o.k])}" data-sl="${o.k}" aria-label="${esc(o.label)}"><div class="small mute" style="display:flex;justify-content:space-between"><span>${esc(optLabel(o,o.vals[0]))}</span><span>${esc(optLabel(o,o.vals[o.vals.length-1]))}</span></div></div>`:`<div><label>${esc(o.label)}</label><div class="chips" style="margin:0">${o.vals.map(v=>`<button class="${v===s.o[o.k]?'on':''}" data-ok="${o.k}" data-ov="${v}">${esc(optLabel(o,v))}</button>`).join('')}</div></div>`).join('');
   $('aMatch').innerHTML=isRes(id,S.abnd,setup(id).o)?`<span class="mute small" style="align-self:center">Match:</span><button class="${s.f.asm?'':'on'}" data-asm="0">Trimmed to about 1:1, as built</button><button class="${s.f.asm?'on':''}" data-asm="1">As modeled, untrimmed (tuner if over 1.5:1)</button>`:'';
   const pr=PRESETS[id];$('aPre').innerHTML=pr?'<span class="mute small" style="align-self:center">Feed it with:</span>'+pr.map((p,i)=>`<button class="${p[1].line===s.f.line&&p[1].bal===s.f.bal?'on':''}" data-pre="${i}">${esc(p[0])}</button>`).join(''):'';
@@ -637,8 +704,10 @@ function renderAnt(){
   const parts=q.losses.filter(x=>x[1]>0.004).map(([n,v])=>[n,v,lcol(n)]).concat([['Radiated',q.rad,'#e8834a']]);
   $('wTitle').textContent=`Where your 100 W goes on ${bname(S.abnd)}`;
   $('wStack').innerHTML=parts.map(([n,v,c])=>`<i title="${esc(n)}" style="width:${(v*100).toFixed(2)}%;background:${c}"></i>`).join('');
-  $('wRows').innerHTML=parts.map(([n,v,c])=>`<div class="row"><span>${esc(n)}</span><div class="bar"><i style="width:${(v*100).toFixed(1)}%;background:${c}"></i></div><b style="text-align:right">${(v*100).toFixed(0)} W</b></div>`).join('');
-  $('wNote').textContent=`Antenna impedance ${q.r.Z[0].toFixed(0)} ${q.r.Z[1]<0?'−':'+'} j${Math.abs(q.r.Z[1]).toFixed(0)} Ω. ${(q.rad*100).toFixed(0)} W leaves as signal, a ${(-dB(q.rad)).toFixed(1)} dB loss.`;
+  {const grp=n=>/^Radiated/.test(n)?3:/^Ground reflection/.test(n)?2:/^(Wire|Ground)/.test(n)?1:0,GT=['Feed system (line, balun, tuner)','At the antenna (wire and soil close by)','Ground reflection, farther out (estimate)','Leaves as signal'];
+   $('wRows').innerHTML=[0,1,2,3].map(gi=>{const ps=parts.filter(x=>grp(x[0])===gi);if(!ps.length)return '';const tot=ps.reduce((a,x)=>a+x[1],0);
+     return `<div class="wgrp"><span>${GT[gi]}</span><b>${(tot*100).toFixed(0)} W</b></div>`+(gi===3?'':ps.map(([n,v,c])=>`<div class="row"><span>${esc(n)}</span><div class="bar"><i style="width:${(v*100).toFixed(1)}%;background:${c}"></i></div><b style="text-align:right">${(v*100).toFixed(0)} W</b></div>`).join(''));}).join('');}
+  $('wNote').textContent=`${(q.rad*100).toFixed(0)} W leaves as signal, a ${(-dB(q.rad)).toFixed(1)} dB total modeled loss. Ground reflection loss doesn't happen at the antenna: it's the part of the signal the soil absorbs where it bounces, out to a few wavelengths, so it shows up as lower gain at the angles it hits. NEC-2 gives the total ground loss; how it splits between close by and farther out is an estimate.`;
   const r=q.r;
   const mmOK=r.mm&&r.mm[3]>0&&r.mm[3]<=1-r.cond+0.02&&r.mm[3]>=r.hemi-0.05;
   $('vsTbl').querySelector('tbody').innerHTML=[...(mmOK?[['Simple ground (like MMANA-GAL)',r.mm[0],r.mm[1],r.mm[2],r.mm[3]]]:[]),['Real ground (NEC-2)',r.g15,r.gmax,r.to,r.hemi],['Real ground plus your feed line',q.g15,q.gmax,q.to,q.rad]]
@@ -735,7 +804,7 @@ document.querySelectorAll('svg.chart').forEach(svg=>{
   if(svg.id==='aSketch')return;svg.style.touchAction='pan-y';svg.setAttribute('tabindex','0');
   svg.addEventListener('pointermove',e=>{if(svg._st)cursor(svg,angleFrom(svg,e))});
   svg.addEventListener('pointerdown',e=>{if(svg._st)cursor(svg,angleFrom(svg,e))});
-  svg.addEventListener('wheel',e=>{if(!svg._st)return;e.preventDefault();const st=svg._st,step=st.half||st.line?1:10,max=st.half?180:360;let a=(svg._ang??(st.half||st.line?16:0))+(e.deltaY>0?step:-step);if(st.line){cursor(svg,Math.max(0,Math.min(90,a)));return;}
+  svg.addEventListener('wheel',e=>{if(!svg._st||document.activeElement!==svg)return;e.preventDefault();const st=svg._st,step=st.half||st.line?1:10,max=st.half?180:360;let a=(svg._ang??(st.half||st.line?16:0))+(e.deltaY>0?step:-step);if(st.line){cursor(svg,Math.max(0,Math.min(90,a)));return;}
     a=st.half?Math.max(0,Math.min(180,a)):(a+360)%360;cursor(svg,a);},{passive:false});
   svg.addEventListener('keydown',e=>{if(!svg._st)return;const st=svg._st,step=st.half||st.line?1:10;if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();let a=(svg._ang??(st.half||st.line?16:0))+((e.key==='ArrowLeft')===st.half?step:-step);if(st.line){cursor(svg,Math.max(0,Math.min(90,(svg._ang??16)+(e.key==='ArrowLeft'?-1:1))));return;}
     a=st.half?Math.max(0,Math.min(180,a)):(a+360)%360;cursor(svg,a);});
@@ -744,10 +813,12 @@ document.querySelectorAll('svg.chart').forEach(svg=>{
 /* ---------- routing and events ---------- */
 function route(keep){
   let h=location.hash.slice(1)||'home';if(h==='vdoublet'){h='vdipole';const s=setup('vdipole');s.o.len=33;vFeed('vdipole','len',33,s);SET.vdipole=s;}if(h.startsWith('compare?')){if(D)applyCmpLink(h.slice(8));h='compare';}
+  else if(h.includes('?')&&META[h.split('?')[0]]){const id=h.split('?')[0];if(D)applyAntLink(id,h.slice(id.length+1));h=id;}
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+h));
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
   if(META[h]){if(S.ant!==h){S.ant=h;S.abnd='20m';}$('v-ant').classList.add('on');renderAnt();if(!keep)scrollTo(0,0);}
   else if(h==='reading'){$('v-reading').classList.add('on');renderReading();if(!keep)scrollTo(0,0);}
+  else if(h==='methods'){$('v-methods').classList.add('on');if(!keep)scrollTo(0,0);}
   else if(h==='start-here'){$('v-start-here').classList.add('on');if(!keep)scrollTo(0,0);}
   else{$('v-home').classList.add('on');renderHero();renderCards();renderTable();renderCompare();if(h==='compare'&&!keep)$('compare').scrollIntoView();}
 }
@@ -764,6 +835,7 @@ document.addEventListener('click',e=>{
   else if(d.tb){S.tband=d.tb;renderTable();}
   else if(d.k){S.dir=S.sort===d.k?-S.dir:(d.k==='name'||d.k==='sup'?1:-1);S.sort=d.k;renderTable();}
   else if(d.pre){const p=PRESETS[S.ant][+d.pre][1],s=setup(S.ant);Object.assign(s.f,p);SET[S.ant]=s;save();renderAnt();}
+  else if(d.cview){S.cv=d.cview;renderCompare(false);}
   else if(d.azm){S.azm=d.azm;renderAnt();renderCompare();}
   else if(d.ok){const o=D[S.ant].opts.find(x=>x.k===d.ok);setO(d.ok,o.vals.find(v=>String(v)===d.ov));}
   else if(d.ab){S.abnd=d.ab;renderAnt();}

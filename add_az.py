@@ -1,14 +1,14 @@
-# Adds azimuth cuts at 25 and 30 deg elevation (azE['25'], azE['30']) to classic.json without rerunning the whole library.
+# Adds azimuth cuts at 25, 30, 45, 60 and 75 deg elevation (azE['25'], azE['30']) to classic.json without rerunning the whole library.
 import os, sys, json, subprocess, tempfile, time, numpy as np
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import loop
 BANDF = {'80m': 3.6, '60m': 5.35, '40m': 7.15, '30m': 10.12, '20m': 14.15, '17m': 18.1, '15m': 21.2, '12m': 24.94, '10m': 28.4}
-EL = [20, 25, 30]
+EL = [20, 25, 30, 45, 60, 75]
 def deck(w, f, ex, gnd):
     D = ['CM x', 'CE'] + [f"GW {i} {int(n)} {a:.4f} {b:.4f} {c:.4f} {d:.4f} {e:.4f} {g:.4f} {r}" for i, (a, b, c, d, e, g, r, n) in enumerate(w, 1)]
     D += ['GE 1', 'LD 5 0 0 0 5.8E7', f"GN 2 0 0 0 {gnd[0]} {gnd[1] / 1000}", f"EX 0 {ex[0]} {ex[1]} 0 1 0", f"FR 0 1 0 0 {f} 0",
-          "RP 0 3 72 1000 60 0 5 5 0 0", "EN"]
+          "RP 0 12 72 1000 15 0 5 5 0 0", "EN"]
     return '\n'.join(D) + '\n'
 def run(job):
     w, f, ex, gnd = job
@@ -31,7 +31,7 @@ with ThreadPoolExecutor(4) as pool:
         old = r['azE'].get('20')
         if old and max(abs(a - b) for a, b in zip(old, cuts['20'])) > 0.15:
             bad += 1; print('mismatch', round(max(abs(a - b) for a, b in zip(old, cuts['20'])), 2), _[1], flush=True)
-        r['azE']['25'] = cuts['25']; r['azE']['30'] = cuts['30']
+        [r['azE'].__setitem__(k, cuts[k]) for k in ('25', '30', '45', '60', '75')]
 print('jobs', len(jobs), 'mismatch@20', bad, 'sec', round(time.time() - t0, 1))
 if not LIM:
     json.dump(D, open(F + '.tmp', 'w'), separators=(',', ':')); os.replace(F + '.tmp', F)
