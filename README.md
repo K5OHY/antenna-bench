@@ -22,6 +22,7 @@ Each antenna lets you change height, length, radials, ground and feed line, then
 | `gen4.py` | Builds the NEC models and writes `classic.json` (needs `nec2c` and numpy) |
 | `loop.py` | NEC deck writer and output parser used by `gen4.py` |
 | `validate.py` | Model sanity checks |
+| `engine/` | Separate modeling engine for any wire antenna, including buried radials ([how to use it](engine/README.md)) |
 
 To regenerate one design, run `ONLY=dipole python3 gen4.py`. Set `NEC2C=/path/to/nec2c` if `nec2c` is not on your PATH.
 

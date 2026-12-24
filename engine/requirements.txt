@@ -1,0 +1,4 @@
+momwire==0.109.0
+numpy
+scipy
+matplotlib
