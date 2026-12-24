@@ -131,12 +131,12 @@ def efhw(top, shape, Lft=66):
     w.append(W((-G, 0, feed), (-G - 10 * FT, 0, 0.5 * FT), R18))   # 10 ft counterpoise / coax shield stub
     return w, (1, 1), dict(wire=Lft)
 
-def efhw_trim(top, shape):
-    # cut the wire the way builders do: the length that keeps the worst SWR (ideal 49:1, 50 ohm) lowest on 40/20/15/10 m
+def efhw_trim(top, shape, base=66):
+    # cut the wire the way builders do: the length that keeps the worst SWR (ideal 49:1, 50 ohm) lowest on 40/20/15/10 m (and 80 m for the 132 ft wire)
     best = None
-    for Lft in np.arange(64, 72.01, 0.5):
+    for Lft in (np.arange(64, 72.01, 0.5) if base == 66 else np.arange(126, 142.01, 0.5)):
         w, ex, _ = efhw(top, shape, Lft); worst = 0
-        for f in (7.15, 14.15, 21.2, 28.4):
+        for f in ((7.15, 14.15, 21.2, 28.4) if base == 66 else (3.6, 7.15, 14.15, 21.2, 28.4)):
             z = run(deck(w, f, ex, rp=False))['Z'] / 49; g = abs((z - 50) / (z + 50)); worst = max(worst, (1 + g) / (1 - g))
         if best is None or worst < best[0]: best = (worst, Lft)
     return efhw(top, shape, float(best[1]))
@@ -209,19 +209,23 @@ def loop40(h, size=140, shape='square', feed='side'):
     w.append(W(c[0], (s / 2 - G / 2, 0, z)))
     return w, (1, 1), {}
 
-def halfsquare(top, k=1.0):
-    zt = top * FT; v = 17 * FT * k; span = 34.4 * FT * k
+def halfsquare(top, k=1.0, f=14.15):
+    zt = top * FT; v = 17 * FT * k * 14.15 / f; span = 34.4 * FT * k * 14.15 / f
     w = [W((0, 0, zt - v), (0, 0, zt - G)), W((0, 0, zt - G), (0, 0, zt), n=1), W((0, 0, zt), (span, 0, zt)), W((span, 0, zt), (span, 0, zt - v))]
     return w, (2, 1), dict(k=round(k, 4))
 
-def halfsquare_trim(top):
-    # scale both verticals and the top wire together until the corner feed is resonant on 14.15 MHz
-    def X(k): w, ex, _ = halfsquare(top, k); return run(deck(w, 14.15, ex, rp=False))['Z'].imag
+def halfsquare_trim(top, f=14.15):
+    # scale both verticals and the top wire together until the corner feed is resonant on this band
+    def X(k): w, ex, _ = halfsquare(top, k, f); return run(deck(w, f, ex, rp=False))['Z'].imag
     a, b = 1.0, 1.05; xa, xb = X(a), X(b)
     for _ in range(8):
         c = b - xb * (b - a) / (xb - xa); a, xa, b, xb = b, xb, c, X(c)
         if abs(xb) < 1: break
-    return halfsquare(top, b)
+    return halfsquare(top, b, f)
+def halfsquare_band(o, band):
+    f = BANDF[band]
+    if o['top'] * FT - 17 * FT * 1.04 * 14.15 / f < 1 * FT: return None   # verticals would reach the ground: not on this band at this height
+    return halfsquare_trim(o['top'], f)
 
 
 # ---------------- added designs (Dec 17) ----------------
@@ -235,19 +239,19 @@ def loop_fed(pts, edge, frac, gap=G, r=R14, fmax=29.7):
     for q0, q1 in zip(chain, chain[1:]): w.append(W(tuple(q0), tuple(q1), r, fmax=fmax))
     return w
 
-def delta_geom(bottom, feed, k=1.0):
-    lam = 299.79 / 14.15; side = lam / 3 * k; zb = bottom * FT; h = side * np.sqrt(3) / 2
+def delta_geom(bottom, feed, k=1.0, f=14.15):
+    lam = 299.79 / f; side = lam / 3 * k; zb = bottom * FT; h = side * np.sqrt(3) / 2
     pts = [(-side / 2, 0, zb), (0, 0, zb + h), (side / 2, 0, zb)]   # left corner, apex, right corner
     edge, frac = {'bottom': (2, 0.5), 'corner': (0, (G / 2 + 0.02) / side), 'apex': (0, 0.25)}[feed]
     # 'apex': a quarter wave down from the apex = 3/4 of a side (perimeter ~1 wavelength), so 1/4 of the side up from the corner
     return loop_fed(pts, edge, frac, fmax=15.5), (1, 1), dict(k=round(k, 4))
-def delta_trim(bottom, feed):
-    def X(k): w, ex, _ = delta_geom(bottom, feed, k); return run(deck(w, 14.15, ex, rp=False))['Z'].imag
+def delta_trim(bottom, feed, gnd=GND, f=14.15):
+    def X(k): w, ex, _ = delta_geom(bottom, feed, k, f); return run(deck(w, f, ex, rp=False, gnd=gnd))['Z'].imag
     a, b = 1.0, 1.04; xa, xb = X(a), X(b)
     for _ in range(8):
         c = b - xb * (b - a) / (xb - xa); a, xa, b, xb = b, xb, c, X(c)
         if abs(xb) < 1: break
-    return delta_geom(bottom, feed, b)
+    return delta_geom(bottom, feed, b, f)
 
 LTRIM = {}
 def linked_band(o, band):
@@ -511,23 +515,23 @@ design('doublet', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], extra
        build=lambda o: doublet(o['len'], o['apex'], o['shape']))
 design('dipole', bands=ALLB, perband=True, opts=[('h', 'Center height', [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 100], 'ft', 40), ('shape', 'Shape', ['invv', 'flat'], '', 'invv')],
        build=lambda o: (None, (1, 1), {}), bandbuild=dipole_band)
-design('efhw', bands=['40m', '20m', '17m', '15m', '12m', '10m'], opts=[('top', 'High end', [15, 20, 25, 30, 35, 40, 45, 50], 'ft', 40), ('shape', 'Shape', ['invl', 'sloper', 'invv'], '', 'invl')],
-       build=lambda o: efhw_trim(o['top'], o['shape']))
+design('efhw', bands=['40m', '20m', '17m', '15m', '12m', '10m'], extra80=132, opts=[('len', 'Wire', [66, 132], 'ft', 66), ('top', 'High end', [15, 20, 25, 30, 35, 40, 45, 50], 'ft', 40), ('shape', 'Shape', ['invl', 'sloper', 'invv'], '', 'invl')],
+       build=lambda o: efhw_trim(o['top'], o['shape'], o['len']))
 design('efhwv', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('wire', 'Wire', ['res', 'w20'], '', 'res'), ('fh', 'Feed point height', [1, 3, 5], 'ft', 1), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=efhwv_band)
 design('vertical', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('base', 'Mount', [0, 1, 4, 8], 'ft', 4), ('nrad', 'Radials', [2, 4, 8, 16, 32], '', 2), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=vertical_band)
 design('loop', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], extra80=280, extra80k='size', opts=[('size', 'Loop size', [140, 280], 'ft of wire', 140), ('shape', 'Shape', ['square', 'triangle'], '', 'square'), ('h', 'Height', [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60], 'ft', 40), ('feed', 'Feed point', ['side', 'corner'], '', 'side')],
        build=lambda o: loop40(o['h'], o['size'], o['shape'], o['feed']))
-design('halfsquare', bands=['20m'], opts=[('top', 'Top wire height', [20, 25, 30, 35, 40, 45, 50], 'ft', 40)],
-       build=lambda o: halfsquare_trim(o['top']))
+design('halfsquare', bands=['30m', '20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('top', 'Top wire height', [20, 25, 30, 35, 40, 45, 50], 'ft', 40)],
+       build=lambda o: (None, (2, 1), {}), bandbuild=halfsquare_band)
 
 design('linked', bands=ALLB, perband=True, opts=[('apex', 'Center height', [15, 20, 25, 30, 35, 40, 45, 50], 'ft', 40), ('shape', 'Shape', ['invv', 'flat'], '', 'invv')],
        build=lambda o: (None, (1, 1), {}), bandbuild=linked_band)
 design('efrw', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], extra80=71, opts=[('len', 'Wire length', [29, 35.5, 41, 53, 58, 71, 107], 'ft', 35.5), ('shape', 'Shape', ['invl', 'sloper'], '', 'sloper'), ('top', 'High end', [15, 20, 25, 30, 35, 40], 'ft', 40)],
        build=lambda o: efrw(o['len'], o['shape'], o['top']))
-design('delta', bands=['20m'], opts=[('feed', 'Feed point', ['apex', 'corner', 'bottom'], '', 'apex'), ('bottom', 'Bottom wire height', [3, 5, 8, 10, 15, 20], 'ft', 15), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
-       build=lambda o: (lambda r: (r[0], r[1], dict(r[2], gnd=o['gnd'])))(delta_trim(o['bottom'], o['feed'])))
+design('delta', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('feed', 'Feed point', ['apex', 'corner', 'bottom'], '', 'apex'), ('bottom', 'Bottom wire height', [3, 5, 8, 10, 15, 20], 'ft', 15), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
+       build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=lambda o, b: delta_trim(o['bottom'], o['feed'], f=BANDF[b]))
 design('array', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('nel', 'Elements', [2, 3], '', 2), ('sp', 'Spacing', [0.1, 0.15, 0.2, 0.25], 'λ', 0.2), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (None, (5, 1), dict(gnd=o['gnd'])), bandbuild=array_band)
 design('rybakov', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('mount', 'Radials', ['ground', 'raised'], '', 'raised'), ('nrad', 'How many radials', [1, 2, 4, 8, 16], '', 1), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
@@ -573,8 +577,10 @@ for d in DESIGNS:
             res, wb = {}, {}
             tl = None
             for b in bands:
-                wv, ex, bi = d['bandbuild'](o, b); tl = bi.get('tl'); res[b] = analyse(wv, BANDF[b], ex, gp, tl=tl or ()); wb[b] = pack(wv)
-            return key(o), dict(w=wb['20m'], wb=wb, ex=list(ex), info=info, b=res, **({'tl': tl} if tl else {}))
+                r_ = d['bandbuild'](o, b)
+                if r_ is None: continue   # not buildable on this band with these options
+                wv, ex, bi = r_; tl = bi.get('tl'); res[b] = analyse(wv, BANDF[b], ex, gp, tl=tl or ()); wb[b] = pack(wv)
+            return key(o), dict(w=wb.get('20m') or next(iter(wb.values())), wb=wb, ex=list(ex), info=info, b=res, **({'tl': tl} if tl else {}))
         res = {b: analyse(w, BANDF[b], ex, gp) for b in bands}
         return key(o), dict(w=pack(w), ex=list(ex), info=info, b=res)
     if d['id'] == 'hexbeam': hex_trim()
