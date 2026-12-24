@@ -158,6 +158,19 @@ def efhwv_trim(fh):
         if best is None or worst < best[0]: best = (worst, Lft)
     w, ex, info = efhwv(fh, float(best[1])); info['worst'] = round(best[0], 2); return w, ex, info
 
+EVTRIM = {}
+def efhwv_band(o, band):
+    # wire 'res': a half-wave cut for this band (lowest SWR through an ideal 49:1); 'w20': the 20 m wire (cut for 20 and 10 m) on every band
+    if o['wire'] == 'w20': return efhwv_trim(o['fh'])
+    k_ = (o['fh'], band)
+    if k_ not in EVTRIM:
+        f = BANDF[band]; half = 299.79 / f / 2 / FT; best = None
+        for Lft in np.arange(half * 0.88, half * 1.0, 0.125):
+            w, ex, _ = efhwv(o['fh'], Lft); z = run(deck(w, f, ex, rp=False))['Z'] / 49; g = abs((z - 50) / (z + 50)); swr = (1 + g) / (1 - g)
+            if best is None or swr < best[0]: best = (swr, Lft)
+        EVTRIM[k_] = float(best[1])
+    return efhwv(o['fh'], EVTRIM[k_])
+
 VTRIM = {}
 def vbuild(base, nrad, f, leg=None):
     # quarter-wave for the band; raised radials slope from the base to stakes 6 in up (portable style);
@@ -500,8 +513,8 @@ design('dipole', bands=ALLB, perband=True, opts=[('h', 'Center height', [10, 15,
        build=lambda o: (None, (1, 1), {}), bandbuild=dipole_band)
 design('efhw', bands=['40m', '20m', '17m', '15m', '12m', '10m'], opts=[('top', 'High end', [15, 20, 25, 30, 35, 40, 45, 50], 'ft', 40), ('shape', 'Shape', ['invl', 'sloper', 'invv'], '', 'invl')],
        build=lambda o: efhw_trim(o['top'], o['shape']))
-design('efhwv', bands=['20m', '17m', '15m', '12m', '10m'], opts=[('fh', 'Feed point height', [1, 3, 5], 'ft', 1), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
-       build=lambda o: (lambda r: (r[0], r[1], dict(r[2], gnd=o['gnd'])))(efhwv_trim(o['fh'])))
+design('efhwv', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('wire', 'Wire', ['res', 'w20'], '', 'res'), ('fh', 'Feed point height', [1, 3, 5], 'ft', 1), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
+       build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=efhwv_band)
 design('vertical', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('base', 'Mount', [0, 1, 4, 8], 'ft', 4), ('nrad', 'Radials', [2, 4, 8, 16, 32], '', 2), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=vertical_band)
 design('loop', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], extra80=280, extra80k='size', opts=[('size', 'Loop size', [140, 280], 'ft of wire', 140), ('shape', 'Shape', ['square', 'triangle'], '', 'square'), ('h', 'Height', [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60], 'ft', 40), ('feed', 'Feed point', ['side', 'corner'], '', 'side')],
@@ -565,6 +578,8 @@ for d in DESIGNS:
         res = {b: analyse(w, BANDF[b], ex, gp) for b in bands}
         return key(o), dict(w=pack(w), ex=list(ex), info=info, b=res)
     if d['id'] == 'hexbeam': hex_trim()
+    if d['id'] == 'efhwv':
+        with ThreadPoolExecutor(4) as pool: list(pool.map(lambda a: efhwv_band(dict(wire='res', fh=a[0]), a[1]), [(fh, b) for fh in (1, 3, 5) for b in d['bands']]))
     if d['id'] == 'bird':
         for b in d['bands']: bird_band({'h': 30}, b)
     if d['id'] == 'marauder':
