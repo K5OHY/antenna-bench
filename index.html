@@ -629,12 +629,16 @@ function drawLine(svg,ser){
 function azFine(az){const n=az.length,st=360/n,o=[];for(let a=0;a<360;a++){const x=a/st,i=Math.floor(x),t=x-i,g=k=>az[((k%n)+n)%n];
   const p0=g(i-1),p1=g(i),p2=g(i+1),p3=g(i+2),t2=t*t,t3=t2*t;let v=0.5*(2*p1+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3);
   o.push(Math.min(Math.max(v,Math.min(p1,p2)),Math.max(p1,p2)));}return o;}
+/* strongest direction in degrees. Samples are rounded to 0.1 dB, so neighbors within 0.1 dB of the peak are a tie: take the middle of that run, not its first sample */
+function azPeak(az){const n=az.length,k=az.indexOf(Math.max(...az)),tie=i=>az[(i%n+n)%n]>=az[k]-0.101;let a=k,b=k;
+  while(b-a<n-1&&tie(a-1))a--;while(b-a<n-1&&tie(b+1))b++;
+  return b-a>=n-1?0:((a+b)/2*360/n+360)%360;}
 function topView(F,W,az){
   /* the antenna seen from above, same orientation as the azimuth plot (NEC x axis points up, y axis right) */
   const xs=W.flatMap(v=>[v[0],v[3]]),ys=W.flatMap(v=>[v[1],v[4]]),mx=(Math.min(...xs)+Math.max(...xs))/2,my=(Math.min(...ys)+Math.max(...ys))/2;
   const ext=Math.max(...W.flatMap(v=>[Math.hypot(v[0]-mx,v[1]-my),Math.hypot(v[3]-mx,v[4]-my)]),0.5),sc=F.R*0.42/ext,P=(x,y)=>[F.cx+(y-my)*sc,F.cy-(x-mx)*sc];
   let s='<g opacity="0.95">';
-  const k=az.indexOf(Math.max(...az)),t=(90-k*360/az.length)*Math.PI/180,ex=F.cx+F.R*0.92*Math.cos(t),ey=F.cy-F.R*0.92*Math.sin(t),bx=F.cx-F.R*0.92*Math.cos(t),by=F.cy+F.R*0.92*Math.sin(t);
+  const t=(90-azPeak(az))*Math.PI/180,ex=F.cx+F.R*0.92*Math.cos(t),ey=F.cy-F.R*0.92*Math.sin(t),bx=F.cx-F.R*0.92*Math.cos(t),by=F.cy+F.R*0.92*Math.sin(t);
   s+=`<line x1="${bx}" y1="${by}" x2="${ex}" y2="${ey}" stroke="#a3b1aa" stroke-dasharray="5 5"/><circle cx="${ex}" cy="${ey}" r="4" fill="#a3b1aa"/><text x="${F.cx+F.R*0.74*Math.cos(t)+6}" y="${F.cy-F.R*0.74*Math.sin(t)-7}" style="fill:#a3b1aa;font-weight:600">Front</text>`;
   W.forEach(v=>{if(Math.hypot(v[0]-v[3],v[1]-v[4])<0.05)return;const a=P(v[0],v[1]),b=P(v[3],v[4]);s+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="#f2a978" stroke-width="3" stroke-linecap="round"/>`;});
   W.forEach(v=>{if(Math.hypot(v[0]-v[3],v[1]-v[4])<0.05&&Math.abs(v[2]-v[5])>0.5){const a=P(v[0],v[1]);s+=`<circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="4.5" fill="#f2a978"/>`;}});
@@ -724,7 +728,7 @@ function renderCompare(fresh){
   {const top=$('cEl').getBoundingClientRect().top-document.querySelector('#compare h2').getBoundingClientRect().top,ch=String(Math.round(Math.max(220,Math.min(360,innerHeight-navH()-top-30))));$('cEl').setAttribute('height',ch);$('cAz').setAttribute('height',ch);}
   {const sr=[{A:A.elA,B:A.elB,M:A.elM,c:COL[0],label:`${META[a].name} ${fmt(pk(A))}`},{A:B.elA,B:B.elB,M:B.elM,c:COL[1],label:`${META[c].name} ${fmt(pk(B))}`}];$('cEl')._ang=null;
    if(S.cv==='line'){drawLine($('cEl'),sr);$('cElT').textContent='Gain by elevation angle (click to pick the angle)';}else{drawEl($('cEl'),sr);$('cElT').textContent="Elevation pattern (click to pick the angle)";}
-   $('cvPat').className=S.cv==='line'?'':'on';$('cvLine').className=S.cv==='line'?'on':'';}$('cAzT').textContent=`Azimuth at ${S.ang}°, each turned to face its best direction up`;const azS=x=>{const sh=x.elA[0]-x.r.elA[0],c=azCut(x.r,S.ang).map(v=>v+sh),n=c.length,k=c.indexOf(Math.max(...c));return c.map((v,i)=>c[(i+k)%n]);};   /* turn each pattern so its best direction faces up: apples to apples */drawAz($('cAz'),[{az:azS(A),c:COL[0],label:META[a].name},{az:azS(B),c:COL[1],label:META[c].name}]);
+   $('cvPat').className=S.cv==='line'?'':'on';$('cvLine').className=S.cv==='line'?'on':'';}$('cAzT').textContent=`Azimuth at ${S.ang}°, each turned to face its best direction up`;const azS=x=>{const sh=x.elA[0]-x.r.elA[0],c=azCut(x.r,S.ang).map(v=>v+sh),f=azFine(c),k=Math.round(azPeak(c));return f.map((v,i)=>f[(i+k)%360]);};   /* turn each pattern so its best direction faces up: apples to apples */drawAz($('cAz'),[{az:azS(A),c:COL[0],label:META[a].name},{az:azS(B),c:COL[1],label:META[c].name}]);
 }
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.cs)return;const st=CS[t.dataset.cs].s,[g,k]=t.dataset.k.split('.'),id=CS[t.dataset.cs].id;
   if(g==='o'){const q=D[id].opts.find(x=>x.k===k);st.o[k]=q.vals.find(v=>String(v)===t.value);vFeed(id,k,st.o[k],st);}else if(k==='asm'){if(+t.value)st.f.asm=1;else delete st.f.asm;}else st.f[k]=k==='len'?+t.value:t.value;
