@@ -109,7 +109,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
       <p class="small mute" id="heroNote"></p>
       <p class="small mute" style="margin:14px 0 6px">Show on the chart (up to 5):</p><div class="chips" id="heroPick" style="gap:6px"></div>
     </div>
-    <div class="box"><div class="chips" style="margin:0 0 8px"><button data-hview="pat" id="hvPat">Pattern</button><button data-hview="line" id="hvLine">Gain by angle</button></div><svg class="chart" id="heroChart" height="300" role="img" aria-label="Elevation patterns of each design"></svg></div>
+    <div class="box"><div class="chips" style="margin:0 0 8px"><button data-hview="pat" id="hvPat">Pattern</button><button data-hview="line" id="hvLine">Gain by angle</button></div><svg class="chart" id="heroChart" data-diff="1" height="300" role="img" aria-label="Elevation patterns of each design"></svg></div>
   </div></div>
 
   <div class="band alt"><div class="wrap">
@@ -173,8 +173,8 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
     </div>
     <div class="chips" id="aBands" style="margin-top:18px"></div>
     <div class="grid2">
-      <div class="box"><h3>Elevation pattern <button type="button" class="term" data-g="el" aria-label="What is an elevation pattern?">?</button></h3><p class="small" id="aLeg" style="margin:0 0 6px"></p><svg class="chart" id="aEl" height="290"></svg><p class="small mute">A slice through the antenna's strongest direction (front on the right), in net dBi after all losses. The peak and "your chosen angle" figures use the best gain over every direction, which can be a little higher than this slice. Hover or tap a chart to read any angle. Click it first to step with the scroll wheel or arrow keys.</p></div>
-      <div class="box"><h3><span id="aAzT">Azimuth</span> <button type="button" class="term" data-g="az" aria-label="What is an azimuth pattern?">?</button></h3><div class="chips" style="margin:0 0 6px"><button data-azm="dx" id="azDx">At your chosen angle</button><button data-azm="peak" id="azPk">At the peak angle</button><label class="small mute" style="align-self:center">Chosen angle <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option><option value="25">25°</option><option value="30">30°</option><option value="45">45°</option><option value="60">60°</option><option value="75">75°</option></select></label></div><svg class="chart" id="aAz" height="290"></svg><p class="small mute">The copper sketch is the antenna seen from above, turned the same way as the pattern (a dot is a vertical whip). The dashed line runs through its strongest direction: the elevation chart is a slice along that line, with the front on its right.</p></div>
+      <div class="box"><h3>Elevation pattern <button type="button" class="term" data-g="el" aria-label="What is an elevation pattern?">?</button></h3><p class="small" id="aLeg" style="margin:0 0 6px"></p><svg class="chart" id="aEl" data-diff="1" height="290"></svg><p class="small mute">A slice through the antenna's strongest direction (front on the right), in net dBi after all losses. The peak and "your chosen angle" figures use the best gain over every direction, which can be a little higher than this slice. Hover or tap a chart to read any angle, with the dB between the two curves when there are two. Click it first to step with the scroll wheel or arrow keys.</p></div>
+      <div class="box"><h3><span id="aAzT">Azimuth</span> <button type="button" class="term" data-g="az" aria-label="What is an azimuth pattern?">?</button></h3><div class="chips" style="margin:0 0 6px"><button data-azm="dx" id="azDx">At your chosen angle</button><button data-azm="peak" id="azPk">At the peak angle</button><label class="small mute" style="align-self:center">Chosen angle <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option><option value="25">25°</option><option value="30">30°</option><option value="45">45°</option><option value="60">60°</option><option value="75">75°</option></select></label></div><svg class="chart" id="aAz" data-diff="1" height="290"></svg><p class="small mute">The copper sketch is the antenna seen from above, turned the same way as the pattern (a dot is a vertical whip). The dashed line runs through its strongest direction: the elevation chart is a slice along that line, with the front on its right.</p></div>
     </div>
   </div></div>
 
@@ -715,9 +715,12 @@ function frame(svg,half){
 function elPath(F,A,B){const P=[];A.forEach((g,i)=>{const t=i*2*Math.PI/180;P.push([F.cx+F.r(g)*Math.cos(t),F.cy-F.r(g)*Math.sin(t)])});
   for(let i=B.length-1;i>=0;i--){const t=Math.PI-i*2*Math.PI/180,g=B[i];P.push([F.cx+F.r(g)*Math.cos(t),F.cy-F.r(g)*Math.sin(t)])}
   return 'M'+P.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join('L');}
-/* Compare charts only (data-diff): a line under the two gains that shows the dB between them wherever you point, in the leader's color */
+/* data-diff charts: with two antennas, a line under the gains shows the dB between them wherever you point, in the leader's color.
+   With three or more (home page), each one shows how far it is behind the strongest at that angle. */
 const difTxt=(svg,x,y)=>svg.dataset.diff?`<text class="dif" x="${x}" y="${y}" style="font-weight:700;font-size:16px;paint-order:stroke;stroke:#0e1916;stroke-width:3px"></text>`:'';
-function showDif(svg,st,a){const t=svg.querySelector('g.leg .dif');if(!t)return;const [x,y]=st.ser.map(q=>valAt(st,q,a));if(x==null||y==null){t.textContent='';return;}
+function showDif(svg,st,a){const t=svg.querySelector('g.leg .dif');if(!t)return;
+  if(st.ser.length>2){const V=st.ser.map(q=>valAt(st,q,a)),hi=Math.max(...V.filter(v=>v!=null));V.forEach((v,i)=>{const x=svg.querySelector(`g.leg text[data-i="${i}"]`);if(x&&v!=null)x.textContent+=hi-v<0.05?' (strongest)':` (−${(hi-v).toFixed(1)} dB)`;});return;}
+  const [x,y]=st.ser.map(q=>valAt(st,q,a));if(x==null||y==null){t.textContent='';return;}
   const d=x-y;t.textContent=`Difference: ${Math.abs(d).toFixed(1)} dB`;t.style.fill=Math.abs(d)<0.5?'#ece6d9':st.ser[d>0?0:1].c;}
 function drawEl(svg,ser,fb){const F=frame(svg,true);let s=F.s;if(fb)s+=`<text x="${F.cx-F.R}" y="${F.cy+18}" style="fill:#a3b1aa">← Back</text><text x="${F.cx+F.R}" y="${F.cy+18}" text-anchor="end" style="fill:#a3b1aa">Front →</text>`;
   ser.forEach((q,i)=>{s+=`<path d="${elPath(F,q.A,q.B)}" fill="${i?'none':q.c+'22'}" stroke="${q.c}" stroke-width="${i?2:2.5}"/>`;});
@@ -726,8 +729,8 @@ function drawEl(svg,ser,fb){const F=frame(svg,true);let s=F.s;if(fb)s+=`<text x=
 function drawLine(svg,ser){
   const w=svg.clientWidth||400,h=+svg.getAttribute('height'),x0=44,x1=w-12,y0=h-34,EM=90;
   /* legend / readout strip above the plot, so the hover readout never covers the curves */
-  const lay=[];let lx=x0,row=0;ser.forEach(q=>{const nm=(q.label||'').replace(/ [+-]?\d+\.\d.*$/,''),wd=(nm.length+12)*7.3+16;if(lx+wd>x1&&lx>x0){row++;lx=x0;}lay.push({x:lx,row,nm});lx+=wd;});
-  if(svg.dataset.diff&&lx+150>x1){row++;lx=x0;}const dx=lx,dy=16+row*19;
+  const lay=[];let lx=x0,row=0;ser.forEach(q=>{const nm=(q.label||'').replace(/ [+-]?\d+\.\d.*$/,''),wd=(nm.length+(svg.dataset.diff&&ser.length>2?24:12))*7.3+16;if(lx+wd>x1&&lx>x0){row++;lx=x0;}lay.push({x:lx,row,nm});lx+=wd;});
+  if(svg.dataset.diff&&ser.length===2&&lx+150>x1){row++;lx=x0;}const dx=lx,dy=16+row*19;
   const y1=26+(row+1)*19;
   const top=Math.ceil((Math.max(...ser.flatMap(q=>q.M))+1)/3)*3,bot=top-27;
   const X=a=>x0+(x1-x0)*a/EM,Y=g=>y0-(y0-y1)*(Math.min(Math.max(g,bot),top)-bot)/(top-bot);let s='';
