@@ -1,6 +1,6 @@
 # K5OHY Antenna Bench
 
-A library of popular portable HF antennas modeled in NEC-2: dipoles, doublets, end-feds, quarter-wave verticals, loops, the half-square and delta loop, vertical arrays, the Rybakov, and KJ6ER's Challenger and Marauder.
+A library of popular portable HF antennas modeled in NEC-2: dipoles, doublets, the extended double Zepp, end-feds, quarter-wave verticals, loops, the half-square and delta loop, vertical arrays, the Rybakov, and KJ6ER's Challenger and Marauder.
 
 Each antenna lets you change height, length, radials, ground and feed line, then shows the elevation and azimuth patterns, the feed-point impedance, and where the transmitter power goes (feed line, balun, tuner, ground, wire). You can download every model for MMANA-GAL or NEC, or open it in Sommerwire.
 
