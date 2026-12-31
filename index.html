@@ -55,6 +55,7 @@ th[data-k]{cursor:pointer}th[data-k].on{color:var(--cu2)}th[data-k].on::after{co
 .watts .bar{height:18px;border-radius:5px;background:var(--panel2);overflow:hidden}.watts .bar i{display:block;height:100%}
 .stackbar{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:8px 0 14px}.stackbar i{display:block;height:100%}
 .cset{margin:10px 0 14px}.cset .box{padding:12px 16px}.cset h4{margin:0 0 8px;font:600 17px Barlow}.cset label{display:inline-flex;flex-direction:column;gap:3px;margin:0 14px 8px 0;font-size:13px;color:var(--mute)}.cset select,.cset input{font-size:14px}
+#mDet>summary{cursor:pointer}#mDet input[type=number]{padding:8px;font-size:16px}
 .ftxt summary{cursor:pointer;color:var(--mute);font-size:14px;margin-top:14px}.ftxt summary:hover{color:#f2a978}
 pre{background:#0a1210;border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto;font-size:13px;max-height:260px}
 .dl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -160,6 +161,32 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
       <div class="box"><h3>Elevation pattern</h3><p class="small" id="aLeg" style="margin:0 0 6px"></p><svg class="chart" id="aEl" height="290"></svg><p class="small mute">A slice through the antenna's strongest direction (front on the right), in net dBi after all losses. The peak and "your chosen angle" figures use the best gain over every direction, which can be a little higher than this slice. Hover or tap a chart to read any angle. Click it first to step with the scroll wheel or arrow keys.</p></div>
       <div class="box"><h3 id="aAzT">Azimuth</h3><div class="chips" style="margin:0 0 6px"><button data-azm="dx" id="azDx">At your chosen angle</button><button data-azm="peak" id="azPk">At the peak angle</button><label class="small mute" style="align-self:center">Chosen angle <select class="angSel" aria-label="Comparison angle"><option value="3">3°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option><option value="20">20°</option><option value="25">25°</option><option value="30">30°</option><option value="45">45°</option><option value="60">60°</option><option value="75">75°</option></select></label></div><svg class="chart" id="aAz" height="290"></svg><p class="small mute">The copper sketch is the antenna seen from above, turned the same way as the pattern (a dot is a vertical whip). The dashed line runs through its strongest direction: the elevation chart is a slice along that line, with the front on its right.</p></div>
     </div>
+  </div></div>
+
+  <div class="band" id="mBand" style="display:none"><div class="wrap">
+    <details id="mDet"><summary><h2 style="display:inline">Build and match it</h2><span class="mute" style="display:block;margin-top:4px">Feeding it with coax on one band: sizes, steps and checks</span></summary>
+    <p style="max-width:760px">With ladder line and a tuner, you can skip this. To run coax instead, the wire needs a matching section made from balanced line. That makes it a one-band antenna.</p>
+    <div class="chips" id="mMode"><button type="button" data-mm="stub">Tapped stub, 4:1 balun (best balance)</button><button type="button" data-mm="dir">Tapped stub, coax straight on (fewest parts)</button><button type="button" data-mm="ser">Series section</button></div>
+    <div class="grid2">
+      <div class="box"><svg id="mSvg" viewBox="0 0 400 300" width="100%" role="img" aria-label="Sketch of the matching section"></svg>
+        <table class="cut" id="mOut" aria-live="polite"></table>
+        <p class="small mute" id="mSens"></p>
+        <details class="small" id="mAdv"><summary>Change the line or enter a NanoVNA reading</summary>
+          <div class="ctl" style="margin-top:10px;grid-template-columns:repeat(2,minmax(0,1fr))">
+            <div style="grid-column:1/-1"><label for="mLine">Line for the matching section</label><select id="mLine" style="width:100%"></select></div>
+            <div><label for="mZ0">Line impedance, Ω</label><input type="number" id="mZ0" min="50" max="1000" step="1" style="width:100%"></div>
+            <div><label for="mVf">Velocity factor</label><input type="number" id="mVf" min="0.5" max="1" step="0.01" style="width:100%"></div>
+            <div><label for="mR">Antenna R, Ω</label><input type="number" id="mR" min="1" step="any" style="width:100%"></div>
+            <div><label for="mX">Antenna X, Ω (minus is capacitive)</label><input type="number" id="mX" step="any" style="width:100%"></div>
+          </div>
+          <p class="mute">R and X start from the model at your height and band. To use a reading, calibrate the NanoVNA where the line connects at the center of the wire, with the antenna at working height. <button type="button" id="mBack">Back to the model</button></p>
+        </details>
+      </div>
+      <div><h3>How to build it</h3><ol id="mSteps" style="padding-left:20px;margin-top:6px"></ol>
+        <p class="small"><b style="color:var(--cu2)">High voltage:</b> the ends of the wire and the top of the line can burn you when you transmit. Keep them out of reach of people and pets.</p>
+        <p class="small mute" id="mSrc"></p></div>
+    </div>
+    </details>
   </div></div>
 
   <div class="band" id="gBand"><div class="wrap">
@@ -332,6 +359,8 @@ const LNK={
  edzFeed:['Cebik: Feeding the EDZ',CU('edz/edzfeed.html'),'Ways to get an EDZ onto coax, including a built 10 m wire version with a 450 Ω matching section.'],
  edzFam:['Cebik: The EDZ Family of Antennas',CU('mu/mu3a.html'),'Why the pattern narrows, how gain moves with length and height, and where the design came from.'],
  edz38:['W2NB: The Extended Double-Zepp Antenna (QST, June 1938, page 12, PDF)','https://www.worldradiohistory.com/Archive-DX/QST/30s/QST-1938-06.pdf','The article that introduced the antenna to hams. A large scan of the whole issue.'],
+ x2:['Cebik: SWR, Feedlines, and Reactance, Part 2',CU('trans/x2.html'),'Works through matching a 10 m EDZ with a line and a shorted stub, with the numbers.'],
+ k9yc:['K9YC: Choke Cookbook (PDF)','https://www.ure.es/wp-content/uploads/wpforo/attachments/4138/2861-2018CookbookchokeK9yccompressed.pdf','How many turns on which core for a choke that works on your band.'],
  serm:['Cebik: Series Matching, A Review',CU('trans/ser.html'),'How a length of line can transform an impedance, and why it only works around one frequency.'],
  cmp:['Cebik: A Common-Mode Current Picture Show',CU('trans/cmp.html'),'What happens on the outside of the coax without a choke, in pictures.'],
  zs6bkw:['Cebik: The Almost-No-ATU ZS6BKW',CU('wire/g5rv3.html'),'The ZS6BKW length with a matching section: which bands match on coax and which still need a tuner.'],
@@ -425,7 +454,7 @@ const LNK={
 const REF={
  doublet:{rec:['aledz','Cebik on why a 44 ft doublet on ladder line is the one wire antenna he would keep, and how it covers 40-10 m.'],build:['hpar','txqBal','paDb'],und:['abd','edu6','d44','d102','d135','par','vang'],meas:['mmDb'],rel:['zs6bkw']},
  dipole:{rec:['resHW','Cebik\'s clear guide to the half-wave dipole: how length, impedance, gain and pattern change with height.'],build:['arrlDip','cut','paLd1'],und:['dfit','high','ivp','swr'],meas:[],rel:[]},
- edz:{rec:['edzAnt','Cebik\'s short case for the EDZ: a longer wire than a dipole, a lot more signal broadside, and no fussy cutting.'],build:['edzFeed','hpar','txqBal'],und:['edzFam','serm','cmp','edz38'],meas:[],rel:['doublet','dipole']},
+ edz:{rec:['edzAnt','Cebik\'s short case for the EDZ: a longer wire than a dipole, a lot more signal broadside, and no fussy cutting.'],build:['edzFeed','x2','k9yc','hpar','txqBal'],und:['edzFam','serm','cmp','edz38'],meas:[],rel:['doublet','dipole']},
  efhw:{rec:['aa5tb','The best explanation of how an end-fed half-wave works and why it needs a high-ratio match.'],build:['mm100','mmQrp','mmWind','mmBet','k1rf','paEf'],und:['w8jiEF','mmLoss','cp'],meas:['mmIL','va3blv'],rel:['mm80']},
  vdipole:{rec:['vd30','Cebik\'s vertical doublet: why a 20 m-size wire hung vertically covers 30 to 10 m at low angles, with the feed-point table.'],build:['vd30','vd44'],und:['vdgp','pba','va40','gnds'],meas:[],rel:[]},
  efhwv:{rec:['vdgp','Cebik compares a vertical half-wave with a ground plane over the same soil: the core trade-off for this antenna.'],build:['mmQrp','mmWind','mm100','paV'],und:['aa5tb','w8jiEF','pba','cp'],meas:['mmLoss','va3blv'],rel:['kj']},
@@ -460,7 +489,7 @@ const META={
  dipole:{name:'Half-wave dipole',short:'The reference antenna: a resonant half-wave on coax, cut for any band from 80 to 10 m.',sup:'1 mast, 2 tie-offs',feed:{line:'rg8x',len:50,bal:'1:1 choke'},bals:['1:1 choke'],
   vids:[YT('R1ZzjqHnc4E','Dipole vs Vertical for DX: Why Ground Matters'),YT('PJ4i3W5rRGI','DIY Rigid V-Dipole: Build, Radiation Patterns & Field Test'),YT('Ga-SmFOKoz0','Compare Antennas with RBN: Dipole vs. 40m Loop')],reads:['ivp','lobe','swr'],
   geo:(o,w)=>w?`Legs of ${(LEN(w,1)+0.82).toFixed(1)} ft each, trimmed to resonance on ${bname(S.abnd)}, center at ${o.h} ft (${(o.h*BF[S.abnd]/983.6).toFixed(2)} λ)`:`Half-wave dipole, center at ${o.h} ft`},
- edz:{name:'Extended double Zepp (EDZ)',short:'One straight wire about 1¼ wavelengths long, fed in the middle. It is a dipole stretched until it gives the most signal broadside.',sup:'2 supports, one at each end',feed:{line:'ll450',len:75,bal:'1:1',auto:1},bals:['1:1','4:1'],oneband:true,ref:'dipole',
+ edz:{name:'Extended double Zepp (EDZ)',short:'One straight wire about 1¼ wavelengths long, fed in the middle. It is a dipole stretched until it gives the most signal broadside.',sup:'2 supports, one at each end',feed:{line:'ll450',len:75,bal:'1:1',auto:1},bals:['1:1','4:1'],oneband:true,match:true,ref:'dipole',
   fit:['2½ to 3 dB more than a dipole at the same height, for about 2½ times the wire. The exact length isn\'t critical.','It needs a long, straight run and good support at both ends, the beam is narrow (about 30° wide on each side) and it can\'t be turned. Drooped as an inverted V, most of the extra gain is lost.'],
   vids:[],reads:[],
   geo:(o,w)=>{if(!w)return `Level wire at ${o.h} ft`;const L=SUM(w),lm=L*BF[S.abnd]/983.6;return `${L.toFixed(1)} ft of 14 AWG cut for ${bname(S.abnd)} (${lm.toFixed(2)} λ), level at ${o.h} ft (${(o.h*BF[S.abnd]/983.6).toFixed(2)} λ), fed in the middle. `+(o.len==='edz'?'Each side is about ⅝ of a wavelength':'Each side is a half-wave, so this is two dipoles end to end, working together. Shorter and wider-beamed than the EDZ, with about half the extra gain')}},
@@ -588,6 +617,23 @@ function ltuner(ZL,QL=100,QC=1000,Z0=50){
     if(e>best&&e<=1)best=e;}
   return best>0?best:null;   /* no valid L-network: report failure, never a made-up efficiency */
 }
+/* matching sections, by line math only: NEC-2 can't model close parallel wires reliably (power balance about 9% off) */
+/* tapped shorted stub: total length s (antenna to short) and tap height d above the short, both in m, for a tgt Ω tap */
+function tapAt(ZL,f,T,s,d,z0){const a=line(ZL,f,s-d,T),b=line(C(1e-3),f,d,T),ya=inv(a.Z),y=add(ya,inv(b.Z)),Z=inv(y);return {Z,eff:a.eff*ya.r/y.r,swr:swr(Z,z0)};}
+function stubMatch(ZL,f,T,tgt){
+  const h=299.79/f*T.vf/2,be=Math.PI/h,yr=m=>inv(line(ZL,f,m,T).Z).r-1/tgt,N=400;let best=null;
+  for(let i=0;i<N;i++){let a=h*i/N,b=h*(i+1)/N;const fa=yr(a);if(fa*yr(b)>0)continue;
+    for(let k=0;k<30;k++){const c=(a+b)/2;if(yr(c)*fa>0)a=c;else b=c;}
+    const m=(a+b)/2,B=inv(line(ZL,f,m,T).Z).i;let d=Math.atan(1/(T.z0*B))/be;if(d<=0)d+=h;
+    if(!best||m+d<best.s)best={s:m+d,d};}
+  if(best)return Object.assign(best,tapAt(ZL,f,T,best.s,best.d,tgt));
+  /* no exact tap exists (often 50 Ω on 600 Ω line): take the closest one */
+  let bs=h/20,bd=h/20,w=1e9,st=h/60;const hi=h*0.75,dm=h*0.15,go=(a,d)=>{if(d<0.02||a<d+0.02||a>hi||d>dm)return;const v=tapAt(ZL,f,T,a,d,tgt).swr;if(v<w-1e-9){w=v;bs=a;bd=d;}};
+  for(let a=h/20;a<hi;a+=h/60)for(let d=h/60;d<Math.min(a,dm);d+=h/60)go(a,d);
+  for(;st>1e-4;st/=2)for(let k=0;k<6;k++){const a=bs,d=bd;[-1,0,1].forEach(i=>[-1,0,1].forEach(j=>go(a+i*st,d+j*st)));if(a===bs&&d===bd)break;}
+  return w<3?Object.assign({s:bs,d:bd},tapAt(ZL,f,T,bs,bd,tgt)):null;}
+/* series section: the length of line that comes closest to 50 Ω */
+function serMatch(ZL,f,T){const h=299.79/f*T.vf/2,N=2000;let best=null;for(let i=0;i<=N;i++){const s=h*i/N,q=line(ZL,f,s,T),w=swr(q.Z);if(!best||w<best.swr)best={s,Z:q.Z,eff:q.eff,swr:w};}return best;}
 const balAtTuner=f=>LINES[f.line].bal&&f.bal!=='hairpin';
 const canIdeal=(id,b,s)=>isRes(id,b,s.o)&&!LINES[s.f.line].bal;
 const ohms=z=>`${Math.round(z.r)} ${z.i<0?'−':'+'} j${Math.abs(Math.round(z.i))} Ω`,swrT=x=>(x>99?'99+':x.toFixed(1))+':1';
@@ -801,7 +847,7 @@ function renderAnt(){
   const id=S.ant,m=META[id],s=setup(id),g=geo(id,s.o);
   if(!g.b[S.abnd])S.abnd=g.b['20m']?'20m':Object.keys(g.b)[0];
   autoLen(id,s,S.abnd);const q=system(id,s,S.abnd),d0=system(id,dfltB(id,S.abnd),S.abnd);
-  renderGround(id,s,q);
+  renderGround(id,s,q);renderMatch();
   $('aCrumb').textContent=m.name;$('aName').textContent=m.name;$('aBlurb').textContent=m.short;
   $('aFit').innerHTML=m.fit?`<p style="margin:0 0 8px"><b style="color:var(--cu2)">Why build it:</b> ${esc(m.fit[0])}</p><p style="margin:0 0 14px"><b style="color:var(--cu2)">The catch:</b> ${esc(m.fit[1])}</p>`:'';
   $('aTiles').innerHTML=[[fmt(q.gmax),'dBi peak, '+bname(S.abnd)],[q.to+'°','takeoff angle'],[(-dB(q.rad)).toFixed(1)+' dB','total loss incl. ground'],[`${Math.round(q.r.Z[0])}<small style="font-size:20px"> ${q.r.Z[1]<0?'−':'+'} j${Math.abs(Math.round(q.r.Z[1]))}</small>`,'Ω at the feed point'],...(q.tuner?[[swrT(q.swr),`what the tuner sees, looking into the ${balAtTuner(s.f)?s.f.bal+(/choke/.test(s.f.bal)?'':' balun')+' and ':''}feed line: ${ohms(q.zt)}`+(q.swr>10?'. Many tuners can\'t match this':'')],['1.0:1','SWR at the radio, only if the tuner can match that load']]:q.res?[['1:1 ideal',`SWR at the radio, assuming a perfect match after trimming. The model gives ${q.raw.toFixed(1)}:1 at the antenna`]]:[[q.swr.toFixed(1)+':1','SWR at the radio, no tuner needed']])].map(([a,b])=>`<div class="tile"><b>${a}</b><span>${b}</span></div>`).join('');
@@ -865,6 +911,46 @@ const CUT={
 function renderCut(id,s,w){const f=CUT[id],rows=f&&f(w,s.o);if(!rows||!(isRes(id,S.abnd,s.o)||META[id].oneband)){$('aCut').innerHTML='';return;}
   const fi=x=>{const t=Math.round(x*12);return `${Math.floor(t/12)} ft ${t%12} in`};
   $('aCut').innerHTML=`<table class="cut"><thead><tr><th>Wire to cut, ${bname(S.abnd)}</th><th class="n">Bare wire</th><th class="n">Insulated (est.)</th></tr></thead><tbody>`+rows.map(([n,v])=>`<tr><td>${esc(n)}</td><td class="n">${fi(v)}</td><td class="n">${fi(v*0.97)}</td></tr>`).join('')+`</tbody></table><p class="small mute" style="margin:4px 0 0">Bare-wire lengths come from the model. Insulation slows the wave, so insulated wire ${META[id].oneband?'is cut':'resonates'} shorter: about 3% here, 2 to 5% depending on the insulation. Cut a little long, add the extra for wrapping at the insulators, ${META[id].oneband?'and keep both sides equal. A few percent either way changes the gain very little; the tuner takes care of the match':'and trim for best SWR'}.</p>`;}
+const MM={mode:'stub',line:'ll450',z0:LINES.ll450.z0,vf:LINES.ll450.vf,own:null,key:''};
+const ftin=m=>{const t=Math.round(m/0.3048*12);return `${Math.floor(t/12)} ft ${t%12} in`},inch=m=>`${(m/0.0254).toFixed(0)} in`;
+function renderMatch(){
+  const id=S.ant,m=META[id];$('mBand').style.display=m.match?'':'none';if(!m.match)return;
+  const s=setup(id),g=geo(id,s.o),b=S.abnd,k=id+b+key(s.o);if(MM.key!==k){MM.key=k;MM.own=null;}
+  const mz=g.b[b].Z,ZL=MM.own?C(...MM.own):C(mz[0],mz[1]),T=Object.assign({},LINES[MM.line],{z0:MM.z0,vf:MM.vf}),f=BF[b],stub=MM.mode!=='ser',dir=MM.mode==='dir',tg=dir?50:200,q=stub?stubMatch(ZL,f,T,tg):serMatch(ZL,f,T);
+  document.querySelectorAll('[data-mm]').forEach(x=>x.className=x.dataset.mm===MM.mode?'on':'');
+  $('mLine').innerHTML=Object.entries(LINES).filter(x=>x[1].bal).map(([k,t])=>`<option value="${k}" ${k===MM.line?'selected':''}>${t.n}</option>`).join('');
+  [['mZ0',MM.z0],['mVf',MM.vf],['mR',Math.round(ZL.r*10)/10],['mX',Math.round(ZL.i*10)/10]].forEach(([i,v])=>{if(document.activeElement!==$(i))$(i).value=v;});
+  $('mBack').style.display=MM.own||MM.z0!==LINES[MM.line].z0||MM.vf!==LINES[MM.line].vf?'':'none';
+  const tx=(x,y,t,c='var(--mute)',a='start')=>`<text x="${x}" y="${y}" fill="${c}" font-size="13" text-anchor="${a}">${t}</text>`,ln=(x1,y1,x2,y2,c='#e8834a',w=3)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}"/>`;
+  const LC='#c9b8ff',BC='#6fc7b0',bot=stub?225:205,ty=stub?175:205;
+  $('mSvg').innerHTML=ln(20,40,188,40)+ln(212,40,380,40)+ln(188,40,188,bot,LC,2)+ln(212,40,212,bot,LC,2)+tx(104,28,CUTSIDE(id,g,b),'var(--ink)','middle')+tx(296,28,'same','var(--ink)','middle')
+    +(stub?ln(188,bot,212,bot,LC,4)+tx(200,bot+18,'shorted end',undefined,'middle')+ln(212,ty,250,ty,BC,2)+`<path d="M188 ${ty}H200V${ty+14}H206A6 6 0 0 1 218 ${ty+14}H250" fill="none" stroke="${BC}" stroke-width="2"/><circle cx="188" cy="${ty}" r="4" fill="${BC}"/><circle cx="212" cy="${ty}" r="4" fill="${BC}"/>`+`<rect x="250" y="${ty-12}" width="84" height="38" rx="5" fill="none" stroke="${BC}" stroke-width="2"/>`+tx(292,ty+4,dir?'coax':'4:1 current','var(--ink)','middle')+tx(292,ty+19,dir?'choke':'balun','var(--ink)','middle')+ln(292,ty+26,292,285,BC,3)+tx(300,280,'coax')
+      :`<rect x="158" y="${bot}" width="84" height="38" rx="5" fill="none" stroke="${BC}" stroke-width="2"/>`+tx(200,bot+16,'1:1 current','var(--ink)','middle')+tx(200,bot+31,'balun','var(--ink)','middle')+ln(200,bot+38,200,290,BC,3)+tx(208,285,'coax'))
+    +(q?ln(150,42,150,bot,'var(--mute)',1)+ln(145,42,155,42,'var(--mute)',1)+ln(145,bot,155,bot,'var(--mute)',1)+tx(142,125,ftin(q.s),'var(--ink)','end')+tx(142,142,stub?'whole stub':'section',undefined,'end')+(stub?tx(142,ty+34,'tap '+inch(q.d),'var(--ink)','end')+tx(142,ty+50,'above the short',undefined,'end'):''):'');
+  const rows=[];
+  if(!q)rows.push(['No match with this line','Try another line, or use a tuner']);
+  else{if(stub)rows.push(['Stub, antenna to shorted end',ftin(q.s)],['Tap, above the shorted end',inch(q.d)],dir?['Balun','None. Use a choke']:['Balun','4:1 current']);
+    else rows.push(['Section, antenna to balun',ftin(q.s)],['Balun','1:1 current']);
+    rows.push(['SWR on the coax, in theory',q.swr.toFixed(1)+':1'],['Lost in the line section',(-dB(q.eff)).toFixed(1)+' dB']);}
+  $('mOut').innerHTML=`<thead><tr><th>${dir?'Tapped stub, no balun':stub?'Tapped stub':'Series section'}, ${bname(b)}</th><th class="n">Start here</th></tr></thead><tbody>`+rows.map(([n,v])=>`<tr><td>${n}</td><td class="n">${v}</td></tr>`).join('')+'</tbody>';
+  $('mSens').textContent=!q?'':stub?`How touchy it is: a tap 1 inch too high gives ${tapAt(ZL,f,T,q.s,q.d+0.0254,tg).swr.toFixed(1)}:1. A stub 3 inches too long gives ${tapAt(ZL,f,T,q.s+0.0762,q.d,tg).swr.toFixed(1)}:1. Height and line brand shift it more than that, so plan to adjust.`
+    :q.swr>2?`This line can't get close to 50 Ω here. ${MM.line==='ll600'?'Use the tapped stub instead.':'600 Ω line usually does better, or use the tapped stub.'}`:`There is only one thing to trim, so ${q.swr.toFixed(1)}:1 is about the best this line can do. A section 3 inches too long gives ${swr(line(ZL,f,q.s+0.0762,T).Z).toFixed(1)}:1.`;
+  if(q&&q.s/0.3048>s.o.h-7)$('mSens').innerHTML=`<b style="color:var(--cu2)">This won't hang clear:</b> the line section is ${ftin(q.s)} long and your wire is at ${s.o.h} ft. Raise the wire, or lead the line away at an angle, off the ground and out of reach. `+$('mSens').textContent;
+  const long=q?ftin(q.s*1.03):'',L=stub?['Cut the wire from the table above, plus extra to wrap at the insulators.',q?`Cut the stub about 3% long (${long}). Strip the two wires at the bottom and join them. That is the shorted end.`:'Cut the stub about 3% long and join its two wires at the bottom.',
+      'Connect the top of the stub to the two sides of the wire, one conductor to each. Let it hang straight down, a few inches or more from metal.',dir?`Clip the coax across the stub${q?`, ${inch(q.d)} above the short`:''}: center to one side, braid to the other. It doesn't matter which. Put a choke on the coax right there, because the braid is tied to one side of a balanced line.`:`Clip the balun across the stub${q?`, ${inch(q.d)} above the short`:''}. Add a choke on the coax right at the balun. A good match does not stop current on the outside of the coax.`,
+      'Raise it to working height, then sweep it from the coax with a NanoVNA calibrated at the end of the coax that meets the '+(dir?'stub':'balun')+'.','Find the frequency with the lowest SWR. If it is too low, move the short up a little. If it is too high, the stub is too short. Keep the tap the same distance from the short.',
+      'Now slide the tap an inch at a time for the lowest SWR, and recheck the frequency, because the two affect each other.','Hold the coax while you watch the sweep. If the curve moves, add more choke. Then solder and weatherproof the tap.']
+    :['Cut the wire from the table above, plus extra to wrap at the insulators.',q?`Cut the section about 3% long (${long}) and connect it between the wire and the balun.`:'Cut the section about 3% long.','Let it hang straight down, a few inches or more from metal. Use a 1:1 current balun with plenty of choking, because the coax starts right there.',
+      'Raise it to working height, then sweep it from the coax with a NanoVNA calibrated at the end of the coax that meets the balun.','Find the frequency with the lowest SWR. If it is too low, shorten the section a little at a time.','If the SWR dips at the right frequency but stays high, change the length of the wire, both sides equally. That changes the resistance.','Hold the coax while you watch the sweep. If the curve moves, add more choke.'];
+  $('mSteps').innerHTML=L.map(x=>`<li style="margin:0 0 8px">${x}</li>`).join('');
+  $('mSrc').innerHTML=`Where the numbers come from: the wire length and the antenna's impedance (${Math.round(ZL.r)} ${ZL.i<0?'−':'+'} j${Math.abs(Math.round(ZL.i))} Ω) are ${MM.own?'yours':'modeled'}. The matching section is calculated with line math. These are starting sizes, not a tested build.${dir?' W9SN fed 30 m and 17 m versions this way, with homemade open-wire line and no balun: watch <a href="https://youtu.be/Qt6ndcrxoYw" target="_blank" rel="noopener">the 30 m build</a>.':''} The gain figures on this page still assume ladder line and a tuner.`;
+}
+const CUTSIDE=(id,g,b)=>{const t=Math.round(SUM((g.wb&&g.wb[b])||g.w)/2*12);return `${Math.floor(t/12)} ft ${t%12} in`;};
+document.querySelectorAll('[data-mm]').forEach(x=>x.addEventListener('click',()=>{MM.mode=x.dataset.mm;const l=MM.mode==='ser'?'ll600':'ll450';MM.line=l;MM.z0=LINES[l].z0;MM.vf=LINES[l].vf;renderMatch();}));
+$('mLine').addEventListener('change',e=>{const l=LINES[e.target.value];MM.line=e.target.value;MM.z0=l.z0;MM.vf=l.vf;renderMatch();});
+[['mZ0','z0',50,1000],['mVf','vf',0.5,1]].forEach(([i,k,lo,hi])=>$(i).addEventListener('input',e=>{const v=parseFloat(e.target.value);if(v>=lo&&v<=hi){MM[k]=v;renderMatch();}}));
+['mR','mX'].forEach(i=>$(i).addEventListener('input',()=>{const a=parseFloat($('mR').value),x=parseFloat($('mX').value);if(a>0&&isFinite(x)){MM.own=[a,x];renderMatch();}}));
+$('mBack').addEventListener('click',()=>{MM.own=null;MM.z0=LINES[MM.line].z0;MM.vf=LINES[MM.line].vf;renderMatch();});
 function files(id,s,g){
   const f=BF[S.abnd],T=LINES[s.f.line],B=BAL[s.f.bal],nm=`K5OHY ${META[id].name} - `+D[id].opts.map(o=>optLabel(o,s.o[o.k])).join(', ');
   const n=x=>(+x.toFixed(4)).toString();
