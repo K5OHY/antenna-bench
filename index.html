@@ -448,7 +448,7 @@ const LEN=(w,i)=>Math.hypot(w[i][3]-w[i][0],w[i][4]-w[i][1],w[i][5]-w[i][2])/0.3
 const META={
  doublet:{name:'Doublet',short:'One wire, window line and a tuner for every band from 40 to 10 m.',sup:'1 mast, 2 tie-offs',feed:{line:'ll450',len:54,bal:'1:1'},bals:['1:1','4:1'],
   vids:[YT('eSS1dw3e5Oc','The Doublet: Best Multi-Band Antenna?'),YT('CxpK4-N2K9Q','An Efficient Portable Antenna: 66 ft Doublet with 300 Ohm Line'),YT('cvr6DvFZIuk','NorCal Doublet: Great Idea, but not Perfect'),YT('0ZBsUXsak9Y','Rigid V-Dipole Revisited: Multiband Doublet Conversion'),YT('-lY9WkxCMBA','OCF Whip Doublet: Work Every Band from 20 to 10 Meters'),YT('21W7lu5dmKo','Portable 40m Loop: Turning My Doublet Into a Horizontal Loop'),YT('XRBkF_19Krg','44 ft whip doublet (Short)',1),YT('yEqlAu5_O0Y','Doublets are great for portable (Short)',1),YT('kWmS_48Q2aA','CW POTA with the FT-891 and NorCal doublet (Short)',1)],reads:['abd','edu6','d44','d102','d135','vang'],playlist:true,
-  geo:o=>`${o.len} ft of 18 AWG, center at ${o.apex} ft`+(o.len===93?'. This is the ZS6BKW length, but fed like any doublet here: the real ZS6BKW adds about 40 ft of 450 Ω line as a matching section, then coax, and that section isn\'t modeled':'')},
+  geo:o=>o.shape==='whip'?`Two 17 ft whips, level, with 5 ft of wire clipped to each tip and hanging straight down (44 ft in all), center at ${o.apex} ft`:`${o.len} ft of 18 AWG, center at ${o.apex} ft`+(o.len===93?'. This is the ZS6BKW length, but fed like any doublet here: the real ZS6BKW adds about 40 ft of 450 Ω line as a matching section, then coax, and that section isn\'t modeled':'')},
  dipole:{name:'Half-wave dipole',short:'The reference antenna: a resonant half-wave on coax, cut for any band from 80 to 10 m.',sup:'1 mast, 2 tie-offs',feed:{line:'rg8x',len:50,bal:'1:1 choke'},bals:['1:1 choke'],
   vids:[YT('R1ZzjqHnc4E','Dipole vs Vertical for DX: Why Ground Matters'),YT('PJ4i3W5rRGI','DIY Rigid V-Dipole: Build, Radiation Patterns & Field Test'),YT('Ga-SmFOKoz0','Compare Antennas with RBN: Dipole vs. 40m Loop')],reads:['ivp','lobe','swr'],
   geo:(o,w)=>w?`Legs of ${(LEN(w,1)+0.82).toFixed(1)} ft each, trimmed to resonance on ${bname(S.abnd)}, center at ${o.h} ft (${(o.h*BF[S.abnd]/983.6).toFixed(2)} λ)`:`Half-wave dipole, center at ${o.h} ft`},
@@ -512,7 +512,7 @@ const LINES={ll600:{n:'600 Ω open-wire line',z0:600,vf:0.95,k1:0.118,k2:0,bal:t
 const BAL={'1:1':{r:1,db:0.1},'4:1':{r:4,db:0.3},'1:1 choke':{r:1,db:0.05},'49:1':{r:49,db:0.7},'9:1':{r:9,db:0.5},'2:1':{r:2,db:0.15},'hairpin':{r:0.44,db:0.1}};
 const BF={'80m':3.6,'60m':5.35,'40m':7.15,'30m':10.12,'20m':14.15,'17m':18.1,'15m':21.2,'12m':24.94,'10m':28.4};
 const BORDER=['80m','60m','40m','30m','20m','17m','15m','12m','10m'];
-const SHAPE={ideal:'Full size',vee:'V, whips rising (SaVVy style)',res:'Half-wave, trimmed for the band',invv:'Inverted V',flat:'Flat',sloper:'Sloper',invl:'Inverted L',apex:'¼ wave down from apex',ground:'On the ground',raised:'Raised 3.5 ft',corner:'Bottom corner',bottom:'Bottom center',square:'Square (4 supports)',triangle:'Triangle (3 supports)',poor:'Poor',avg:'Average',good:'Good',salt:'Salt water'};
+const SHAPE={ideal:'Full size',vee:'V, whips rising (SaVVy style)',res:'Half-wave, trimmed for the band',invv:'Inverted V',flat:'Flat',whip:'Whips + drop wires',sloper:'Sloper',invl:'Inverted L',apex:'¼ wave down from apex',ground:'On the ground',raised:'Raised 3.5 ft',corner:'Bottom corner',bottom:'Bottom center',square:'Square (4 supports)',triangle:'Triangle (3 supports)',poor:'Poor',avg:'Average',good:'Good',salt:'Salt water'};
 const GNDS=[['poor','Poor','sand, rock, dry ground',5,1],['avg','Average','typical yards and fields',13,5],['good','Good','rich farmland, wet soil',20,30],['salt','Salt water','on the beach or a boat',81,5000]];
 const gName=g=>{const e=g&&GNDS.find(x=>x[3]===g[0]);return !e?'average ground':e[0]==='salt'?'salt water':e[1].toLowerCase()+' ground';};
 const IDS=Object.keys(META);
@@ -527,7 +527,7 @@ function atAng(r,a){const f=(A)=>{const x=a/2,i=Math.floor(x),t=x-i;return A[i]+
 let HERO0=['dipole','vertical','efhw'];
 const HCOL=['#e8834a','#6cc3b0','#c9b8ff','#f0d36a','#f08bb4'];
 const S={hv:'pat',hero:HERO0,azm:'peak',ang:5,band:'20m',tband:'20m',sort:'gA',dir:-1,ant:null,abnd:'20m',show:'maa'};
-function setup(id){const m=META[id],s=SET[id]||{};const o={};D[id].opts.forEach(q=>o[q.k]=s.o&&q.vals.includes(s.o[q.k])?s.o[q.k]:q.dflt);const f=Object.assign({},m.feed,s.f||{});if(!m.bals.includes(f.bal))f.bal=m.feed.bal;return {o,f};}
+function setup(id){const m=META[id],s=SET[id]||{};const o={};D[id].opts.forEach(q=>o[q.k]=s.o&&q.vals.includes(s.o[q.k])?s.o[q.k]:q.dflt);const f=Object.assign({},m.feed,s.f||{});if(!m.bals.includes(f.bal))f.bal=m.feed.bal;return {o:fixO(id,o),f};}
 const KJ='https://kj6er.net/#featured-designs';
 const DOCS={
  vertical:[['KJ6ER antennas: the PERformer quarter-wave vertical (kj6er.net)',KJ],['PERformer design PDF','https://bit.ly/KJ6ERPERformer'],['QST, September 2025: the PERformer article','https://drive.google.com/file/d/1f92KK3ltct3s_QUKYpH5Wnw2wfPhyQpq/view']],
@@ -546,7 +546,10 @@ function cmpSetup(id,hv,b='20m'){if(hv==='mine')return setup(id);const s=dflt(id
 function m2(id,s){return D[id].opts.map(q=>{const v=s.o[q.k],t=optLabel(q,v,false);return v==='res'?'half-wave trimmed for the band':q.k==='base'?(v?`raised ${v} ft`:'on the ground'):q.k==='nrad'?`${v} radials`:q.k==='gnd'?(v==='salt'?'salt water':t.toLowerCase()+' ground'):q.k==='shape'?t.replace(/^./,ch=>ch.toLowerCase()):q.k==='mount'?t.toLowerCase()+' radials':q.label.toLowerCase()+' '+t;}).join(', ');}
 function dflt(id){const o={};D[id].opts.forEach(q=>o[q.k]=q.dflt);return {o,f:Object.assign({},META[id].feed)};}
 const key=o=>Object.keys(o).sort().map(k=>o[k]).join('|');
-const geo=(id,o)=>D[id].geos[key(o)];
+/* the whip doublet (17 ft whips, 5 ft wires hanging from the tips) only comes as a 44 ft antenna: at any other length it falls back to flat */
+const okOpt=(id,q,v,o)=>!(id==='doublet'&&q.k==='shape'&&v==='whip'&&o.len!==44);
+const fixO=(id,o)=>id==='doublet'&&o.shape==='whip'&&o.len!==44?Object.assign({},o,{shape:'flat'}):o;
+const geo=(id,o)=>D[id].geos[key(fixO(id,o))];
 
 /* ---------- complex math and the feed system ---------- */
 const C=(r,i=0)=>({r,i}),add=(a,b)=>C(a.r+b.r,a.i+b.i),mul=(a,b)=>C(a.r*b.r-a.i*b.i,a.r*b.i+a.i*b.r),div=(a,b)=>{const d=b.r*b.r+b.i*b.i;return C((a.r*b.r+a.i*b.i)/d,(a.i*b.r-a.r*b.i)/d)},inv=a=>div(C(1),a),abs2=a=>a.r*a.r+a.i*a.i;
@@ -709,7 +712,7 @@ function hBoth(x,y){   /* one phrase when both are at the same height, else '' *
   return x.ref!==y.ref?'':x.ft?`both with the ${x.ref} at ${x.ft} ft`:`both with the ${x.ref} on the ground`;}
 function cmpCtl(side,id,st){
   const el=$('cOpt'+side),m=META[id],sel=(k,opts,v)=>`<select data-cs="${side}" data-k="${k}">${opts.map(([val,t])=>`<option value="${esc(String(val))}" ${String(val)===String(v)?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
-  el.innerHTML=`<h4 style="color:${COL[side==='A'?0:1]}">${esc(m.name)}</h4>`+D[id].opts.map(q=>`<label>${esc(q.label.replace(/^Center height$/,'Height').replace(/^Feed point height$/,'Feed height'))}${sel('o.'+q.k,q.vals.map(v=>[v,optLabel(q,v,false)]),st.o[q.k])}</label>`).join('')
+  el.innerHTML=`<h4 style="color:${COL[side==='A'?0:1]}">${esc(m.name)}</h4>`+D[id].opts.map(q=>`<label>${esc(q.label.replace(/^Center height$/,'Height').replace(/^Feed point height$/,'Feed height'))}${sel('o.'+q.k,q.vals.filter(v=>okOpt(id,q,v,st.o)).map(v=>[v,optLabel(q,v,false)]),st.o[q.k])}</label>`).join('')
    +`<label>Line${sel('f.line',Object.entries(LINES).map(([k,v])=>[k,v.n]),st.f.line)}</label>`
    +(m.bals.length>1?`<label>Balun${sel('f.bal',m.bals.map(b=>[b,b]),st.f.bal)}</label>`:'')
    +`<label>Line length${sel('f.len',[10,15,20,25,30,33,40,45,50,60,75,100].concat([st.f.len]).filter((v,i,a)=>a.indexOf(v)===i).sort((x,y)=>x-y).map(v=>[v,v+' ft']),st.f.len)}</label>`
@@ -739,7 +742,7 @@ function renderCompare(fresh){
    $('cvPat').className=S.cv==='line'?'':'on';$('cvLine').className=S.cv==='line'?'on':'';}$('cAzT').textContent=`Azimuth at ${S.ang}°, each turned to face its best direction up`;drawAz($('cAz'),[{az:azFront(A),c:COL[0],label:META[a].name},{az:azFront(B),c:COL[1],label:META[c].name}]);
 }
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.cs)return;const st=CS[t.dataset.cs].s,[g,k]=t.dataset.k.split('.'),id=CS[t.dataset.cs].id;
-  if(g==='o'){const q=D[id].opts.find(x=>x.k===k);st.o[k]=q.vals.find(v=>String(v)===t.value);vFeed(id,k,st.o[k],st);}else if(k==='asm'){if(+t.value)st.f.asm=1;else delete st.f.asm;}else st.f[k]=k==='len'?+t.value:t.value;
+  if(g==='o'){const q=D[id].opts.find(x=>x.k===k);st.o[k]=q.vals.find(v=>String(v)===t.value);st.o=fixO(id,st.o);vFeed(id,k,st.o[k],st);}else if(k==='asm'){if(+t.value)st.f.asm=1;else delete st.f.asm;}else st.f[k]=k==='len'?+t.value:t.value;
   $('cH').value='custom';renderCompare(false);});
 
 
@@ -750,7 +753,7 @@ function cmpLink(){const p=new URLSearchParams();p.set('a',CS.A.id);p.set('b',CS
   const base=/github\.io$|localhost|127\.0\.0\.1/.test(location.hostname)?location.origin+location.pathname:'https://k5ohy.github.io/antenna-bench/';return base+'#compare?'+p.toString();}
 function applyCmpLink(q){const p=new URLSearchParams(q);['a','b'].forEach((x,i)=>{if(p.get(x)==='vdoublet'){p.set(x,'vdipole');const sd=i?'B':'A';if(!p.get(sd+'.o.len'))p.set(sd+'.o.len','33');}});const a=p.get('a'),c=p.get('b');if(!META[a]||!META[c]||!D[a]||!D[c])return;
   $('cA').value=a;$('cB').value=c;$('cH').value='custom';
-  const mk=(sd,id)=>{const st=dflt(id);D[id].opts.forEach(q=>{const v=p.get(sd+'.o.'+q.k);if(v==null)return;const m=q.vals.find(x=>String(x)===v);if(m!==undefined)st.o[q.k]=m;});
+  const mk=(sd,id)=>{const st=dflt(id);D[id].opts.forEach(q=>{const v=p.get(sd+'.o.'+q.k);if(v==null)return;const m=q.vals.find(x=>String(x)===v);if(m!==undefined)st.o[q.k]=m;});st.o=fixO(id,st.o);
     if(!p.get(sd+'.f.line'))vFeed(id,'len',st.o.len,st);const ln=p.get(sd+'.f.line');if(ln&&LINES[ln])st.f.line=ln;const bl=p.get(sd+'.f.bal');if(bl&&META[id].bals.includes(bl))st.f.bal=bl;const le=+p.get(sd+'.f.len');if(le>0&&le<=300)st.f.len=le;if(asmOn(p.get(sd+'.f.asm')))st.f.asm=1;return {id,s:st};};
   CS.A=mk('A',a);CS.B=mk('B',c);
   const an=p.get('ang')||'';S.ang=/^[1-8]?\d$/.test(an)&&+an>0?+an:5;syncAng();   /* 1° to 89°; anything else opens at 5° */
@@ -763,7 +766,7 @@ document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#c
 /* antenna page: reset and share link (#id?o.k=v&f.k=v) */
 function antLink(){const id=S.ant,st=setup(id),p=new URLSearchParams();Object.entries(st.o).forEach(([k,v])=>p.set('o.'+k,v));['line','bal','len','asm'].forEach(k=>{if(st.f[k]!=null&&st.f[k]!==false)p.set('f.'+k,st.f[k]);});p.set('band',S.abnd);
   const base=/github\.io$|localhost|127\.0\.0\.1/.test(location.hostname)?location.origin+location.pathname:'https://k5ohy.github.io/antenna-bench/';return base+'#'+id+'?'+p.toString();}
-function applyAntLink(id,q){const p=new URLSearchParams(q),st=dflt(id);D[id].opts.forEach(o=>{const v=p.get('o.'+o.k);if(v==null)return;const m=o.vals.find(x=>String(x)===v);if(m!==undefined)st.o[o.k]=m;});
+function applyAntLink(id,q){const p=new URLSearchParams(q),st=dflt(id);D[id].opts.forEach(o=>{const v=p.get('o.'+o.k);if(v==null)return;const m=o.vals.find(x=>String(x)===v);if(m!==undefined)st.o[o.k]=m;});st.o=fixO(id,st.o);
   if(id==='vdipole'&&!p.get('f.line'))vFeed(id,'len',st.o.len,st);
   const ln=p.get('f.line');if(ln&&LINES[ln])st.f.line=ln;const bl=p.get('f.bal');if(bl&&META[id].bals.includes(bl))st.f.bal=bl;const le=+p.get('f.len');if(le>0&&le<=300)st.f.len=le;if(asmOn(p.get('f.asm')))st.f.asm=1;
   SET[id]=st;const b=p.get('band');if(b&&BORDER.includes(b)){S.ant=id;S.abnd=b;}}
@@ -784,7 +787,7 @@ function renderAnt(){
   $('aCrumb').textContent=m.name;$('aName').textContent=m.name;$('aBlurb').textContent=m.short;
   $('aTiles').innerHTML=[[fmt(q.gmax),'dBi peak, '+bname(S.abnd)],[q.to+'°','takeoff angle'],[(-dB(q.rad)).toFixed(1)+' dB','total loss incl. ground'],[`${Math.round(q.r.Z[0])}<small style="font-size:20px"> ${q.r.Z[1]<0?'−':'+'} j${Math.abs(Math.round(q.r.Z[1]))}</small>`,'Ω at the feed point'],...(q.tuner?[[swrT(q.swr),`what the tuner sees, looking into the ${balAtTuner(s.f)?s.f.bal+(/choke/.test(s.f.bal)?'':' balun')+' and ':''}feed line: ${ohms(q.zt)}`+(q.swr>10?'. Many tuners can\'t match this':'')],['1.0:1','SWR at the radio, only if the tuner can match that load']]:q.res?[['1:1 ideal',`SWR at the radio, assuming a perfect match after trimming. The model gives ${q.raw.toFixed(1)}:1 at the antenna`]]:[[q.swr.toFixed(1)+':1','SWR at the radio, no tuner needed']])].map(([a,b])=>`<div class="tile"><b>${a}</b><span>${b}</span></div>`).join('');
   const gw=(g.wb&&g.wb[S.abnd])||g.w;sketch($('aSketch'),gw,true,g.ex);$('aGeo').textContent=m.geo(s.o,gw)+(g.info&&g.info.ends!==undefined&&s.o.shape!=='flat'?`, ends at ${g.info.ends} ft.`:'.');renderCut(id,s,gw);
-  const ae=document.activeElement;if(!(ae&&ae.dataset&&ae.dataset.sl))$('aOpts').innerHTML=D[id].opts.map(o=>o.vals.length>6?`<div><label>${esc(o.label)}: <b id="slv-${o.k}">${esc(optLabel(o,s.o[o.k]))}</b></label><input type="range" min="0" max="${o.vals.length-1}" step="1" value="${o.vals.indexOf(s.o[o.k])}" data-sl="${o.k}" aria-label="${esc(o.label)}"><div class="small mute" style="display:flex;justify-content:space-between"><span>${esc(optLabel(o,o.vals[0]))}</span><span>${esc(optLabel(o,o.vals[o.vals.length-1]))}</span></div></div>`:`<div><label>${esc(o.label)}</label><div class="chips" style="margin:0">${o.vals.map(v=>`<button class="${v===s.o[o.k]?'on':''}" data-ok="${o.k}" data-ov="${v}">${esc(optLabel(o,v))}</button>`).join('')}</div></div>`).join('');
+  const ae=document.activeElement;if(!(ae&&ae.dataset&&ae.dataset.sl))$('aOpts').innerHTML=D[id].opts.map(o=>o.vals.length>6?`<div><label>${esc(o.label)}: <b id="slv-${o.k}">${esc(optLabel(o,s.o[o.k]))}</b></label><input type="range" min="0" max="${o.vals.length-1}" step="1" value="${o.vals.indexOf(s.o[o.k])}" data-sl="${o.k}" aria-label="${esc(o.label)}"><div class="small mute" style="display:flex;justify-content:space-between"><span>${esc(optLabel(o,o.vals[0]))}</span><span>${esc(optLabel(o,o.vals[o.vals.length-1]))}</span></div></div>`:`<div><label>${esc(o.label)}</label><div class="chips" style="margin:0">${o.vals.filter(v=>okOpt(id,o,v,s.o)).map(v=>`<button class="${v===s.o[o.k]?'on':''}" data-ok="${o.k}" data-ov="${v}">${esc(optLabel(o,v))}</button>`).join('')}</div>${id==='doublet'&&o.k==='shape'&&s.o.len!==44?'<div class="small mute">Pick 44 ft to add the whip doublet: two 17 ft whips with 5 ft drop wires.</div>':''}</div>`).join('');
   $('aMatch').innerHTML=canIdeal(id,S.abnd,s)?`<span class="mute small" style="align-self:center">Match:</span><button class="${s.f.asm?'':'on'}" data-asm="0">Ideal: assume trimmed to 1:1</button><button class="${s.f.asm?'on':''}" data-asm="1">As modeled (tuner if over 1.5:1)</button>`:isRes(id,S.abnd,s.o)?`<span class="mute small">This antenna is resonant, but its ${Math.round(q.r.Z[0])} Ω is a mismatch on ${LINES[s.f.line].n}. The numbers here carry that real impedance down the line to the tuner.</span>`:'';
   const pr=PRESETS[id];$('aPre').innerHTML=pr?'<span class="mute small" style="align-self:center">Feed it with:</span>'+pr.map((p,i)=>`<button class="${p[1].line===s.f.line&&p[1].bal===s.f.bal?'on':''}" data-pre="${i}">${esc(p[0])}</button>`).join(''):'';
   $('gBand').style.display=HORIZ.has(id)?'none':'';
@@ -811,7 +814,7 @@ function renderAnt(){
   $('vsNote').textContent=(mmOK?`The simple ground model's efficiency only counts loss in the wire, so it says ${gp(r.mm[3])}. `+(Math.abs(r.mm[1]-r.gmax)<1?`Its gain figures do allow for the ground, which is why they land close to the real-ground row. `:`Its gain figures allow for the reflection but not for the soil heated near the antenna, so they come out ${(r.mm[1]-r.gmax).toFixed(1)} dB high. `):`The simple ground model can't handle wires this close to the soil, so it's left out. `)+soil+feed;}
   const o1=D[id].opts[0],bs=BORDER.filter(x=>o1.vals.some(v=>geo(id,Object.assign({},s.o,{[o1.k]:v})).b[x]));
   $('hTitle').textContent=id==='doublet'?'Which length for which bands?':`${o1.label} on every band`;
-  $('hSub').textContent=`Net gain at ${S.ang}° (your chosen angle) in dBi with your other choices and feed line. Pick a cell to switch to it.`;
+  $('hSub').textContent=`Net gain at ${S.ang}° (your chosen angle) in dBi with your other choices and feed line. Pick a cell to switch to it.`+(s.o.shape==='whip'?' Lengths other than 44 ft are shown flat.':'');
   const cells=o1.vals.map(v=>{const ss={o:Object.assign({},s.o,{[o1.k]:v}),f:s.f};return bs.map(x=>{const z=system(id,ss,x);return z?z.gA:null})});
   const all=cells.flat().filter(v=>v!=null),lo=Math.min(...all),hi=Math.max(...all);
   $('heat').innerHTML=`<thead><tr><th>${esc(o1.label)}</th>${bs.map(x=>`<th class="n">${bname(x)}</th>`).join('')}</tr></thead><tbody>`+o1.vals.map((v,k)=>`<tr><td>${esc(optLabel(o1,v,false))}</td>${cells[k].map((z,j)=>{if(z==null)return '<td></td>';const t=(z-lo)/Math.max(hi-lo,1),on=v===s.o[o1.k]&&bs[j]===S.abnd;
