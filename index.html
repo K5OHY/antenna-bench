@@ -166,7 +166,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
   <div class="band" id="mBand" style="display:none"><div class="wrap">
     <details id="mDet"><summary><h2 style="display:inline">Build and match it</h2><span class="mute" style="display:block;margin-top:4px">Feeding it with coax on one band: sizes, steps and checks</span></summary>
     <p style="max-width:760px">With ladder line and a tuner, you can skip this. To run coax instead, the wire needs a matching section made from balanced line. That makes it a one-band antenna.</p>
-    <div class="chips" id="mMode"><button type="button" data-mm="stub">Tapped stub (easiest to adjust)</button><button type="button" data-mm="ser">Series section (simplest)</button></div>
+    <div class="chips" id="mMode"><button type="button" data-mm="stub">Tapped stub, 4:1 balun (best balance)</button><button type="button" data-mm="dir">Tapped stub, coax straight on (fewest parts)</button><button type="button" data-mm="ser">Series section</button></div>
     <div class="grid2">
       <div class="box"><svg id="mSvg" viewBox="0 0 400 300" width="100%" role="img" aria-label="Sketch of the matching section"></svg>
         <table class="cut" id="mOut" aria-live="polite"></table>
@@ -626,7 +626,12 @@ function stubMatch(ZL,f,T,tgt){
     for(let k=0;k<30;k++){const c=(a+b)/2;if(yr(c)*fa>0)a=c;else b=c;}
     const m=(a+b)/2,B=inv(line(ZL,f,m,T).Z).i;let d=Math.atan(1/(T.z0*B))/be;if(d<=0)d+=h;
     if(!best||m+d<best.s)best={s:m+d,d};}
-  return best&&Object.assign(best,tapAt(ZL,f,T,best.s,best.d,tgt));}
+  if(best)return Object.assign(best,tapAt(ZL,f,T,best.s,best.d,tgt));
+  /* no exact tap exists (often 50 Ω on 600 Ω line): take the closest one */
+  let bs=h/20,bd=h/20,w=1e9,st=h/60;const hi=h*0.75,dm=h*0.15,go=(a,d)=>{if(d<0.02||a<d+0.02||a>hi||d>dm)return;const v=tapAt(ZL,f,T,a,d,tgt).swr;if(v<w-1e-9){w=v;bs=a;bd=d;}};
+  for(let a=h/20;a<hi;a+=h/60)for(let d=h/60;d<Math.min(a,dm);d+=h/60)go(a,d);
+  for(;st>1e-4;st/=2)for(let k=0;k<6;k++){const a=bs,d=bd;[-1,0,1].forEach(i=>[-1,0,1].forEach(j=>go(a+i*st,d+j*st)));if(a===bs&&d===bd)break;}
+  return w<3?Object.assign({s:bs,d:bd},tapAt(ZL,f,T,bs,bd,tgt)):null;}
 /* series section: the length of line that comes closest to 50 Ω */
 function serMatch(ZL,f,T){const h=299.79/f*T.vf/2,N=2000;let best=null;for(let i=0;i<=N;i++){const s=h*i/N,q=line(ZL,f,s,T),w=swr(q.Z);if(!best||w<best.swr)best={s,Z:q.Z,eff:q.eff,swr:w};}return best;}
 const balAtTuner=f=>LINES[f.line].bal&&f.bal!=='hairpin';
@@ -911,7 +916,7 @@ const ftin=m=>{const t=Math.round(m/0.3048*12);return `${Math.floor(t/12)} ft ${
 function renderMatch(){
   const id=S.ant,m=META[id];$('mBand').style.display=m.match?'':'none';if(!m.match)return;
   const s=setup(id),g=geo(id,s.o),b=S.abnd,k=id+b+key(s.o);if(MM.key!==k){MM.key=k;MM.own=null;}
-  const mz=g.b[b].Z,ZL=MM.own?C(...MM.own):C(mz[0],mz[1]),T=Object.assign({},LINES[MM.line],{z0:MM.z0,vf:MM.vf}),f=BF[b],stub=MM.mode==='stub',q=stub?stubMatch(ZL,f,T,200):serMatch(ZL,f,T);
+  const mz=g.b[b].Z,ZL=MM.own?C(...MM.own):C(mz[0],mz[1]),T=Object.assign({},LINES[MM.line],{z0:MM.z0,vf:MM.vf}),f=BF[b],stub=MM.mode!=='ser',dir=MM.mode==='dir',tg=dir?50:200,q=stub?stubMatch(ZL,f,T,tg):serMatch(ZL,f,T);
   document.querySelectorAll('[data-mm]').forEach(x=>x.className=x.dataset.mm===MM.mode?'on':'');
   $('mLine').innerHTML=Object.entries(LINES).filter(x=>x[1].bal).map(([k,t])=>`<option value="${k}" ${k===MM.line?'selected':''}>${t.n}</option>`).join('');
   [['mZ0',MM.z0],['mVf',MM.vf],['mR',Math.round(ZL.r*10)/10],['mX',Math.round(ZL.i*10)/10]].forEach(([i,v])=>{if(document.activeElement!==$(i))$(i).value=v;});
@@ -919,26 +924,26 @@ function renderMatch(){
   const tx=(x,y,t,c='var(--mute)',a='start')=>`<text x="${x}" y="${y}" fill="${c}" font-size="13" text-anchor="${a}">${t}</text>`,ln=(x1,y1,x2,y2,c='#e8834a',w=3)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}"/>`;
   const LC='#c9b8ff',BC='#6fc7b0',bot=stub?225:205,ty=stub?175:205;
   $('mSvg').innerHTML=ln(20,40,188,40)+ln(212,40,380,40)+ln(188,40,188,bot,LC,2)+ln(212,40,212,bot,LC,2)+tx(104,28,CUTSIDE(id,g,b),'var(--ink)','middle')+tx(296,28,'same','var(--ink)','middle')
-    +(stub?ln(188,bot,212,bot,LC,4)+tx(200,bot+18,'shorted end',undefined,'middle')+ln(212,ty,250,ty,BC,2)+`<path d="M188 ${ty}H200V${ty+14}H206A6 6 0 0 1 218 ${ty+14}H250" fill="none" stroke="${BC}" stroke-width="2"/><circle cx="188" cy="${ty}" r="4" fill="${BC}"/><circle cx="212" cy="${ty}" r="4" fill="${BC}"/>`+`<rect x="250" y="${ty-12}" width="84" height="38" rx="5" fill="none" stroke="${BC}" stroke-width="2"/>`+tx(292,ty+4,'4:1 current','var(--ink)','middle')+tx(292,ty+19,'balun','var(--ink)','middle')+ln(292,ty+26,292,285,BC,3)+tx(300,280,'coax')
+    +(stub?ln(188,bot,212,bot,LC,4)+tx(200,bot+18,'shorted end',undefined,'middle')+ln(212,ty,250,ty,BC,2)+`<path d="M188 ${ty}H200V${ty+14}H206A6 6 0 0 1 218 ${ty+14}H250" fill="none" stroke="${BC}" stroke-width="2"/><circle cx="188" cy="${ty}" r="4" fill="${BC}"/><circle cx="212" cy="${ty}" r="4" fill="${BC}"/>`+`<rect x="250" y="${ty-12}" width="84" height="38" rx="5" fill="none" stroke="${BC}" stroke-width="2"/>`+tx(292,ty+4,dir?'coax':'4:1 current','var(--ink)','middle')+tx(292,ty+19,dir?'choke':'balun','var(--ink)','middle')+ln(292,ty+26,292,285,BC,3)+tx(300,280,'coax')
       :`<rect x="158" y="${bot}" width="84" height="38" rx="5" fill="none" stroke="${BC}" stroke-width="2"/>`+tx(200,bot+16,'1:1 current','var(--ink)','middle')+tx(200,bot+31,'balun','var(--ink)','middle')+ln(200,bot+38,200,290,BC,3)+tx(208,285,'coax'))
     +(q?ln(150,42,150,bot,'var(--mute)',1)+ln(145,42,155,42,'var(--mute)',1)+ln(145,bot,155,bot,'var(--mute)',1)+tx(142,125,ftin(q.s),'var(--ink)','end')+tx(142,142,stub?'whole stub':'section',undefined,'end')+(stub?tx(142,ty+34,'tap '+inch(q.d),'var(--ink)','end')+tx(142,ty+50,'above the short',undefined,'end'):''):'');
   const rows=[];
   if(!q)rows.push(['No match with this line','Try another line, or use a tuner']);
-  else{if(stub)rows.push(['Stub, antenna to shorted end',ftin(q.s)],['Tap, above the shorted end',inch(q.d)],['Balun','4:1 current']);
+  else{if(stub)rows.push(['Stub, antenna to shorted end',ftin(q.s)],['Tap, above the shorted end',inch(q.d)],dir?['Balun','None. Use a choke']:['Balun','4:1 current']);
     else rows.push(['Section, antenna to balun',ftin(q.s)],['Balun','1:1 current']);
     rows.push(['SWR on the coax, in theory',q.swr.toFixed(1)+':1'],['Lost in the line section',(-dB(q.eff)).toFixed(1)+' dB']);}
-  $('mOut').innerHTML=`<thead><tr><th>${stub?'Tapped stub':'Series section'}, ${bname(b)}</th><th class="n">Start here</th></tr></thead><tbody>`+rows.map(([n,v])=>`<tr><td>${n}</td><td class="n">${v}</td></tr>`).join('')+'</tbody>';
-  $('mSens').textContent=!q?'':stub?`How touchy it is: a tap 1 inch too high gives ${tapAt(ZL,f,T,q.s,q.d+0.0254,200).swr.toFixed(1)}:1. A stub 3 inches too long gives ${tapAt(ZL,f,T,q.s+0.0762,q.d,200).swr.toFixed(1)}:1. Height and line brand shift it more than that, so plan to adjust.`
+  $('mOut').innerHTML=`<thead><tr><th>${dir?'Tapped stub, no balun':stub?'Tapped stub':'Series section'}, ${bname(b)}</th><th class="n">Start here</th></tr></thead><tbody>`+rows.map(([n,v])=>`<tr><td>${n}</td><td class="n">${v}</td></tr>`).join('')+'</tbody>';
+  $('mSens').textContent=!q?'':stub?`How touchy it is: a tap 1 inch too high gives ${tapAt(ZL,f,T,q.s,q.d+0.0254,tg).swr.toFixed(1)}:1. A stub 3 inches too long gives ${tapAt(ZL,f,T,q.s+0.0762,q.d,tg).swr.toFixed(1)}:1. Height and line brand shift it more than that, so plan to adjust.`
     :q.swr>2?`This line can't get close to 50 Ω here. ${MM.line==='ll600'?'Use the tapped stub instead.':'600 Ω line usually does better, or use the tapped stub.'}`:`There is only one thing to trim, so ${q.swr.toFixed(1)}:1 is about the best this line can do. A section 3 inches too long gives ${swr(line(ZL,f,q.s+0.0762,T).Z).toFixed(1)}:1.`;
   if(q&&q.s/0.3048>s.o.h-7)$('mSens').innerHTML=`<b style="color:var(--cu2)">This won't hang clear:</b> the line section is ${ftin(q.s)} long and your wire is at ${s.o.h} ft. Raise the wire, or lead the line away at an angle, off the ground and out of reach. `+$('mSens').textContent;
   const long=q?ftin(q.s*1.03):'',L=stub?['Cut the wire from the table above, plus extra to wrap at the insulators.',q?`Cut the stub about 3% long (${long}). Strip the two wires at the bottom and join them. That is the shorted end.`:'Cut the stub about 3% long and join its two wires at the bottom.',
-      'Connect the top of the stub to the two sides of the wire, one conductor to each. Let it hang straight down, a few inches or more from metal.',`Clip the balun across the stub${q?`, ${inch(q.d)} above the short`:''}. Add a choke on the coax right at the balun. A good match does not stop current on the outside of the coax.`,
-      'Raise it to working height, then sweep it from the coax with a NanoVNA calibrated at the end of the coax that meets the balun.','Find the frequency with the lowest SWR. If it is too low, move the short up a little. If it is too high, the stub is too short. Keep the tap the same distance from the short.',
+      'Connect the top of the stub to the two sides of the wire, one conductor to each. Let it hang straight down, a few inches or more from metal.',dir?`Clip the coax across the stub${q?`, ${inch(q.d)} above the short`:''}: center to one side, braid to the other. It doesn't matter which. Put a choke on the coax right there, because the braid is tied to one side of a balanced line.`:`Clip the balun across the stub${q?`, ${inch(q.d)} above the short`:''}. Add a choke on the coax right at the balun. A good match does not stop current on the outside of the coax.`,
+      'Raise it to working height, then sweep it from the coax with a NanoVNA calibrated at the end of the coax that meets the '+(dir?'stub':'balun')+'.','Find the frequency with the lowest SWR. If it is too low, move the short up a little. If it is too high, the stub is too short. Keep the tap the same distance from the short.',
       'Now slide the tap an inch at a time for the lowest SWR, and recheck the frequency, because the two affect each other.','Hold the coax while you watch the sweep. If the curve moves, add more choke. Then solder and weatherproof the tap.']
     :['Cut the wire from the table above, plus extra to wrap at the insulators.',q?`Cut the section about 3% long (${long}) and connect it between the wire and the balun.`:'Cut the section about 3% long.','Let it hang straight down, a few inches or more from metal. Use a 1:1 current balun with plenty of choking, because the coax starts right there.',
       'Raise it to working height, then sweep it from the coax with a NanoVNA calibrated at the end of the coax that meets the balun.','Find the frequency with the lowest SWR. If it is too low, shorten the section a little at a time.','If the SWR dips at the right frequency but stays high, change the length of the wire, both sides equally. That changes the resistance.','Hold the coax while you watch the sweep. If the curve moves, add more choke.'];
   $('mSteps').innerHTML=L.map(x=>`<li style="margin:0 0 8px">${x}</li>`).join('');
-  $('mSrc').innerHTML=`Where the numbers come from: the wire length and the antenna's impedance (${Math.round(ZL.r)} ${ZL.i<0?'−':'+'} j${Math.abs(Math.round(ZL.i))} Ω) are ${MM.own?'yours':'modeled'}. The matching section is calculated with line math. These are starting sizes, not a tested build. The gain figures on this page still assume ladder line and a tuner.`;
+  $('mSrc').innerHTML=`Where the numbers come from: the wire length and the antenna's impedance (${Math.round(ZL.r)} ${ZL.i<0?'−':'+'} j${Math.abs(Math.round(ZL.i))} Ω) are ${MM.own?'yours':'modeled'}. The matching section is calculated with line math. These are starting sizes, not a tested build.${dir?' W9SN fed 30 m and 17 m versions this way, with homemade open-wire line and no balun: watch <a href="https://youtu.be/Qt6ndcrxoYw" target="_blank" rel="noopener">the 30 m build</a>.':''} The gain figures on this page still assume ladder line and a tuner.`;
 }
 const CUTSIDE=(id,g,b)=>{const t=Math.round(SUM((g.wb&&g.wb[b])||g.w)/2*12);return `${Math.floor(t/12)} ft ${t%12} in`;};
 document.querySelectorAll('[data-mm]').forEach(x=>x.addEventListener('click',()=>{MM.mode=x.dataset.mm;const l=MM.mode==='ser'?'ll600':'ll450';MM.line=l;MM.z0=LINES[l].z0;MM.vf=LINES[l].vf;renderMatch();}));
