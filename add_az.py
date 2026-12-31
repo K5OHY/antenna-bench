@@ -19,11 +19,13 @@ def run(job):
     return {str(e): [round(max(gg, -30), 1) for th, ph, _, _, gg in p.tolist() if abs(th - (90 - e)) < 1e-6 and ph % 5 == 0] for e in EL}
 F = sys.argv[1]; LIM = int(sys.argv[2]) if len(sys.argv) > 2 else 0
 D = json.load(open(F)); jobs = []
+ONLY = os.environ.get('ONLY')   # same as gen4.py: just these designs
 for did, d in D.items():
+    if ONLY and did not in ONLY.split(','): continue
     for k, g in d['geos'].items():
         gnd = g['info'].get('gnd', [13, 5.0])
         for b, r in g['b'].items():
-            jobs.append((r, ((g.get('wb') or {}).get(b) or g['w'], BANDF[b], g['ex'], gnd, g.get('tl') or ())))
+            jobs.append((r, ((g.get('wb') or {}).get(b) or g['w'], BANDF[b], g['ex'], gnd, (g.get('tlb') or {}).get(b) or g.get('tl') or ())))
 if LIM: jobs = jobs[::max(1, len(jobs) // LIM)][:LIM]
 t0 = time.time(); bad = 0
 with ThreadPoolExecutor(4) as pool:
