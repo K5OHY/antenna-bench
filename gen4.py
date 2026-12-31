@@ -94,11 +94,20 @@ def split_ground(out):
 # ---------------- geometries ----------------
 def doublet(L, apex, shape):
     leg = L / 2 * FT; hc = apex * FT
+    if shape == 'whip': return whip_doublet(apex)
     if shape == 'flat': he = hc
     else: he = max(6 * FT, hc - leg * np.sin(np.radians(20)))
     dx = np.sqrt(leg ** 2 - (hc - he) ** 2); g = G
     w = [W((-g / 2, 0, hc), (g / 2, 0, hc), R18, n=1), W((-g / 2, 0, hc), (-g / 2 - dx, 0, he), R18), W((g / 2, 0, hc), (g / 2 + dx, 0, he), R18)]
     return w, (1, 1), dict(ends=round(he / FT))
+
+RWD = 1e-3   # one radius for whip and drop wire (house rule for NEC-2). A 4 mm whip with a 0.5 mm drop gives the same gain within 0.05 dB on 40-15 m, 0.2 dB on 10 m
+def whip_doublet(apex, r=RWD, rdrop=None):
+    # K5OHY's portable 44 ft doublet: a 17 ft whip level on each side of center, 5 ft of wire clipped to each tip and hanging straight down
+    hc = apex * FT; g = G / 2; e = g + 17 * FT; lo = hc - 5 * FT; rd = rdrop or r
+    w = [W((-g, 0, hc), (g, 0, hc), r, n=1), W((-g, 0, hc), (-e, 0, hc), r), W((g, 0, hc), (e, 0, hc), r),
+         W((-e, 0, hc), (-e, 0, lo), rd), W((e, 0, hc), (e, 0, lo), rd)]
+    return w, (1, 1), dict(ends=round(lo / FT))
 
 def dipole20(h, shape, leg=None):
     hc = h * FT; leg = leg or 5.05; g = G
@@ -511,7 +520,8 @@ DESIGNS = []
 def design(id, **kw): DESIGNS.append(dict(id=id, **kw))
 
 design('doublet', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], extra80=88,
-       opts=[('len', 'Length', [44, 66, 88, 93, 102, 135], 'ft', 66), ('apex', 'Center height', [15, 20, 25, 30, 35, 40, 45, 50, 55, 60], 'ft', 40), ('shape', 'Shape', ['invv', 'flat'], '', 'invv')],
+       opts=[('len', 'Length', [44, 66, 88, 93, 102, 135], 'ft', 66), ('apex', 'Center height', [15, 20, 25, 30, 35, 40, 45, 50, 55, 60], 'ft', 40), ('shape', 'Shape', ['invv', 'flat', 'whip'], '', 'invv')],
+       valid=lambda o: o['shape'] != 'whip' or o['len'] == 44,   # 17 ft whips + 5 ft drops only make a 44 ft doublet
        build=lambda o: doublet(o['len'], o['apex'], o['shape']))
 design('dipole', bands=ALLB, perband=True, opts=[('h', 'Center height', [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 100], 'ft', 40), ('shape', 'Shape', ['invv', 'flat'], '', 'invv')],
        build=lambda o: (None, (1, 1), {}), bandbuild=dipole_band)
@@ -567,6 +577,7 @@ for d in DESIGNS:
     if ONLY and d['id'] not in ONLY.split(','): continue
     names = [x[0] for x in d['opts']]
     combos = [dict(zip(names, vals)) for vals in itertools.product(*[x[2] for x in d['opts']])]
+    combos = [o for o in combos if d.get('valid', lambda o: True)(o)]
     geos = {}
     def one(o):
         w, ex, info = d['build'](o)
