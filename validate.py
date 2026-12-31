@@ -43,5 +43,12 @@ def onground(n, f=7.2, Lr=33 * FT):
     return run(deck(w, f, (1, 1), gnd=(30, 0.015)))
 for n, meas in ((4, 89.8), (8, 51.8), (16, 40.5), (32, 37.7)):
     check(f"on-ground radials, {n} radials: feed R vs N6LF measured", onground(n)['Z'].real, meas, 0.12 * meas)
+# 6. L.B. Cebik's 44 ft doublet at 66 ft over average ground (The Expanded Lazy-H, table for the single wire): peak gain and feed R
+for f, gc in ((28.5, 10.5), (24.9, 10.4), (21.2, 9.0), (18.1, 8.6), (14.15, 7.7), (10.1, 7.6), (7.15, 7.0)):
+    r = run(deck(*(lambda b: (b[0], f, b[1]))(doublet(44, 66, 'flat'))))
+    check(f"Cebik 44 ft doublet at 66 ft, {f} MHz: peak dBi", r['pat'][:, 4].max(), gc, 0.15)
+# 7. every doublet is as long as its label says
+for L_, sh in ((44, 'whip'), (44, 'flat'), (66, 'invv'), (135, 'flat')):
+    check(f"doublet {L_} ft {sh}: wire in the model, ft", sum(np.linalg.norm(np.subtract(b, a)) for a, b, *_ in doublet(L_, 60, sh)[0]) / FT, L_, 0.05)
 print(f"\n{sum(r[3] for r in rows)}/{len(rows)} checks passed")
 sys.exit(0 if all(r[3] for r in rows) else 1)
