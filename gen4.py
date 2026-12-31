@@ -394,6 +394,31 @@ def edz_band(o, band):
     f = BANDF[band]; x = EDZL[o['len']] * 299.79 / f / 2; z = o['h'] * FT; g = G / 2
     return [W((-g, 0, z), (g, 0, z), n=1), W((-g, 0, z), (-x, 0, z)), W((g, 0, z), (x, 0, z))], (1, 1), {}
 
+# Lazy-H family: two level wires one above the other, fed in phase through two equal lengths of balanced line from a junction halfway between.
+# 'exp' is L.B. Cebik's 44 ft wires 22 ft apart, used on every band; 'lazy' (1 wave long) and 'stack' (half-wave dipoles) are cut for the band, half a wave apart.
+PHL = {600: (600, 0.95, 0.118), 450: (400, 0.91, 0.175)}   # Z0, velocity factor, loss k1 (dB/100 m at 1 MHz, times sqrt f): same figures as LINES in index.html
+def lazy_dims(ver, f):   # wire length and spacing, m
+    lam = 299.79 / f
+    return (44 * FT, 22 * FT) if ver == 'exp' else (0.96 * lam, 0.5 * lam) if ver == 'lazy' else (0.482 * lam, 0.5 * lam)
+def lazy_wires(L, z1, z2):
+    g = G / 2; w = []
+    for z in (z1, z2): w += [W((-L / 2, 0, z), (-g, 0, z)), W((-g, 0, z), (g, 0, z), n=1), W((g, 0, z), (L / 2, 0, z))]
+    return w   # wires 2 and 5 are the two feed segments
+def lazy_net(w, f, half, pl, gnd=GND):
+    """Junction impedance and phasing-line efficiency with real (lossy) line, from the two wires' NEC admittance matrix."""
+    z0, vf, k1 = PHL[pl]; g = complex(k1 * np.sqrt(f) * half / 100 / 8.686, 2 * np.pi * f / 299.79 * half / vf); at = {t: 1 + sum(x[3] for x in w[:t - 1]) for t in (2, 5)}
+    def I(r, seg): c = [c for c in r['cur'] if int(c[0]) == seg][0]; return complex(c[6], c[7])
+    Y = np.array([[I(r, at[2]), I(r, at[5])] for r in (run(deck(w, f, (t, 1), rp=False, gnd=gnd)) for t in (2, 5))]).T; Y = (Y + Y.T) / 2
+    s, m = 1 / (z0 * np.tanh(g)), -1 / (z0 * np.sinh(g))
+    V = np.linalg.solve(Y + s * np.eye(2), -m * np.ones(2)); Iin = 2 * s + m * V.sum()   # 1 V at the junction
+    return 1 / Iin, float((V * np.conj(Y @ V)).real.sum() / Iin.real)
+def lazy_band(o, band):
+    f = BANDF[band]; L, sp = lazy_dims(o['ver'], f); zt = o['h'] * FT; zb = zt - sp
+    if zb < 7.9 * FT: return None   # lower wire would hang within reach
+    w = lazy_wires(L, zb, zt); z0, vf, _ = PHL[o['pl']]; e = sp / 2 / vf; z, eff = lazy_net(w, f, sp / 2, o['pl']); zm = (zb + zt) / 2
+    w.append(W((-0.01, 0, zm), (0.01, 0, zm), 5e-4, n=1))   # tiny feed segment at the junction; the phasing lines are NEC line cards
+    return w, (7, 1), dict(tl=[[7, 1, 2, 1, z0, e], [7, 1, 5, 1, z0, e]], Z=z, eff=eff)
+
 def vdip_wires(bottom, Lm, fmax):
     # vertical center-fed wire: bottom end at `bottom` ft, total length Lm metres, feed segment G in the middle
     zb = bottom * FT; zc = zb + Lm / 2; g = G
@@ -537,6 +562,9 @@ design('doublet', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], extra
 design('edz', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], perband=True,
        opts=[('len', 'Length', ['edz', 'half2'], '', 'edz'), ('h', 'Height', [20, 25, 30, 35, 40, 45, 50, 60], 'ft', 40)],
        build=lambda o: (None, (1, 1), {}), bandbuild=edz_band)
+design('lazyh', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], perband=True,
+       opts=[('ver', 'Version', ['exp', 'lazy', 'stack'], '', 'exp'), ('h', 'Top wire height', [30, 35, 40, 45, 50, 60, 70], 'ft', 40), ('pl', 'Phasing lines', [600, 450], 'Ω', 600)],
+       build=lambda o: (None, (7, 1), {}), bandbuild=lazy_band)
 design('dipole', bands=ALLB, perband=True, opts=[('h', 'Center height', [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 100], 'ft', 40), ('shape', 'Shape', ['invv', 'flat'], '', 'invv')],
        build=lambda o: (None, (1, 1), {}), bandbuild=dipole_band)
 design('efhw', bands=['40m', '20m', '17m', '15m', '12m', '10m'], extra80=132, opts=[('len', 'Wire', [66, 132], 'ft', 66), ('top', 'High end', [15, 20, 25, 30, 35, 40, 45, 50], 'ft', 40), ('shape', 'Shape', ['invl', 'sloper', 'invv'], '', 'invl')],
@@ -599,13 +627,15 @@ for d in DESIGNS:
         gk = info.pop('gnd', 'avg'); gp = GROUNDS[gk]; info['gnd'] = [gp[0], gp[1] * 1000]
         pack = lambda w: [[round(v, 3) for v in a + b] + [r, n] for a, b, r, n in w]
         if d.get('perband'):
-            res, wb = {}, {}
+            res, wb, tlb = {}, {}, {}
             tl = None
             for b in bands:
                 r_ = d['bandbuild'](o, b)
                 if r_ is None: continue   # not buildable on this band with these options
                 wv, ex, bi = r_; tl = bi.get('tl'); res[b] = analyse(wv, BANDF[b], ex, gp, tl=tl or ()); wb[b] = pack(wv)
-            return key(o), dict(w=wb.get('20m') or next(iter(wb.values())), wb=wb, ex=list(ex), info=info, b=res, **({'tl': tl} if tl else {}))
+                if 'eff' in bi:   # Lazy-H: lossy phasing lines (NEC's line cards are lossless), and line lengths that change with the band
+                    res[b]['Z'] = [round(bi['Z'].real, 1), round(bi['Z'].imag, 1)]; res[b]['pl'] = round(bi['eff'], 4); tlb[b] = [t[:5] + [round(t[5], 4)] for t in tl]
+            return key(o), dict(w=wb.get('20m') or next(iter(wb.values())), wb=wb, ex=list(ex), info=info, b=res, **({'tlb': tlb} if tlb else {'tl': tl} if tl else {}))
         res = {b: analyse(w, BANDF[b], ex, gp) for b in bands}
         return key(o), dict(w=pack(w), ex=list(ex), info=info, b=res)
     if d['id'] == 'hexbeam': hex_trim()

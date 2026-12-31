@@ -1,6 +1,6 @@
 # K5OHY Antenna Bench
 
-A library of popular portable HF antennas modeled in NEC-2: dipoles, doublets, the extended double Zepp, end-feds, quarter-wave verticals, loops, the half-square and delta loop, vertical arrays, the Rybakov, and KJ6ER's Challenger and Marauder.
+A library of popular portable HF antennas modeled in NEC-2: dipoles, doublets, the extended double Zepp, the Lazy-H, end-feds, quarter-wave verticals, loops, the half-square and delta loop, vertical arrays, the Rybakov, and KJ6ER's Challenger and Marauder.
 
 Each antenna lets you change height, length, radials, ground and feed line, then shows the elevation and azimuth patterns, the feed-point impedance, and where the transmitter power goes (feed line, balun, tuner, ground, wire). You can download every model for MMANA-GAL or NEC, or open it in Sommerwire.
 
@@ -21,6 +21,7 @@ Each antenna lets you change height, length, radials, ground and feed line, then
 | `classic.json` | Precomputed NEC results for every design, option and band |
 | `gen4.py` | Builds the NEC models and writes `classic.json` (needs `nec2c` and numpy) |
 | `loop.py` | NEC deck writer and output parser used by `gen4.py` |
+| `add_az.py` | Adds azimuth cuts at more elevation angles; run after `gen4.py` |
 | `validate.py` | Model sanity checks |
 
 To regenerate one design, run `ONLY=dipole python3 gen4.py`. Set `NEC2C=/path/to/nec2c` if `nec2c` is not on your PATH.
