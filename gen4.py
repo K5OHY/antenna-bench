@@ -93,7 +93,7 @@ def split_ground(out):
 
 # ---------------- geometries ----------------
 def doublet(L, apex, shape):
-    leg = L / 2 * FT; hc = apex * FT
+    hc = apex * FT; leg = L / 2 * FT - G / 2   # L is tip to tip, so each leg starts where the feed segment ends
     if shape == 'whip': return whip_doublet(apex)
     if shape == 'flat': he = hc
     else: he = max(6 * FT, hc - leg * np.sin(np.radians(20)))
@@ -106,9 +106,9 @@ WVEE = 14.0   # degrees from hub to whip tip, estimated from K5OHY's photo (tips
 def whip_doublet(apex, r=RWD, vee=WVEE):
     # K5OHY's portable 44 ft doublet: two 17 ft whips in a shallow V, 5 ft of wire clipped to each tip and hanging straight down.
     # Each whip leaves the hub at about twice the V angle and bends over until its tip is nearly level: four straight pieces on an arc
-    hc = apex * FT; g = G / 2; N = 4; pts = [(g, hc)]
+    hc = apex * FT; g = G / 2; N = 4; pts = [(g, hc)]; wl = 17 * FT - g   # the feed segment is the first part of each whip
     for i in range(N):
-        t = np.radians(2 * vee * (1 - (i + 0.5) / N)); x, z = pts[-1]; pts.append((x + 17 * FT / N * np.cos(t), z + 17 * FT / N * np.sin(t)))
+        t = np.radians(2 * vee * (1 - (i + 0.5) / N)); x, z = pts[-1]; pts.append((x + wl / N * np.cos(t), z + wl / N * np.sin(t)))
     pts.append((pts[-1][0], pts[-1][1] - 5 * FT))
     w = [W((-g, 0, hc), (g, 0, hc), r, n=1)]
     for sg in (-1, 1): w += [W((sg * a[0], 0, a[1]), (sg * b[0], 0, b[1]), r) for a, b in zip(pts, pts[1:])]
