@@ -47,6 +47,8 @@ for n, meas in ((4, 89.8), (8, 51.8), (16, 40.5), (32, 37.7)):
 for f, gc in ((28.5, 10.5), (24.9, 10.4), (21.2, 9.0), (18.1, 8.6), (14.15, 7.7), (10.1, 7.6), (7.15, 7.0)):
     r = run(deck(*(lambda b: (b[0], f, b[1]))(doublet(44, 66, 'flat'))))
     check(f"Cebik 44 ft doublet at 66 ft, {f} MHz: peak dBi", r['pat'][:, 4].max(), gc, 0.15)
+r = run(deck_g([(a[:2] + (1000.,), b[:2] + (1000.,), rr, n) for a, b, rr, n in edz_band(dict(len='edz', h=40), '10m')[0]], 28.4, (1, 1), None).replace('RP 0 46 72 1000 0 0 2 5 0 0', 'RP 0 91 72 1000 0 0 2 5 0 0'))
+check('free-space extended double Zepp, peak dBi (Cebik, The EDZ Family: 4.85)', r['pat'][:, 4].max(), 4.85, 0.2)
 # 7. every doublet is as long as its label says
 for L_, sh in ((44, 'whip'), (44, 'flat'), (66, 'invv'), (135, 'flat')):
     check(f"doublet {L_} ft {sh}: wire in the model, ft", sum(np.linalg.norm(np.subtract(b, a)) for a, b, *_ in doublet(L_, 60, sh)[0]) / FT, L_, 0.05)

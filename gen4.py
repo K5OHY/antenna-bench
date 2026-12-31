@@ -388,6 +388,12 @@ def dipole_band(o, band):
     return linked_band(dict(apex=o['h'], shape=o['shape']), band)
 
 
+EDZL = {'edz': 1.25, 'half2': 0.96}   # total length in wavelengths: extended double Zepp (two 5/8 waves), or two half-waves in phase (0.48 each, bare wire)
+def edz_band(o, band):
+    # straight level wire cut for one band, fed in the middle
+    f = BANDF[band]; x = EDZL[o['len']] * 299.79 / f / 2; z = o['h'] * FT; g = G / 2
+    return [W((-g, 0, z), (g, 0, z), n=1), W((-g, 0, z), (-x, 0, z)), W((g, 0, z), (x, 0, z))], (1, 1), {}
+
 def vdip_wires(bottom, Lm, fmax):
     # vertical center-fed wire: bottom end at `bottom` ft, total length Lm metres, feed segment G in the middle
     zb = bottom * FT; zc = zb + Lm / 2; g = G
@@ -528,6 +534,9 @@ design('doublet', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], extra
        opts=[('len', 'Length', [44, 66, 88, 93, 102, 135], 'ft', 66), ('apex', 'Center height', [15, 20, 25, 30, 35, 40, 45, 50, 55, 60], 'ft', 40), ('shape', 'Shape', ['invv', 'flat', 'whip'], '', 'invv')],
        valid=lambda o: o['shape'] != 'whip' or o['len'] == 44,   # 17 ft whips + 5 ft drops only make a 44 ft doublet
        build=lambda o: doublet(o['len'], o['apex'], o['shape']))
+design('edz', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], perband=True,
+       opts=[('len', 'Length', ['edz', 'half2'], '', 'edz'), ('h', 'Height', [20, 25, 30, 35, 40, 45, 50, 60], 'ft', 40)],
+       build=lambda o: (None, (1, 1), {}), bandbuild=edz_band)
 design('dipole', bands=ALLB, perband=True, opts=[('h', 'Center height', [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 100], 'ft', 40), ('shape', 'Shape', ['invv', 'flat'], '', 'invv')],
        build=lambda o: (None, (1, 1), {}), bandbuild=dipole_band)
 design('efhw', bands=['40m', '20m', '17m', '15m', '12m', '10m'], extra80=132, opts=[('len', 'Wire', [66, 132], 'ft', 66), ('top', 'High end', [15, 20, 25, 30, 35, 40, 45, 50], 'ft', 40), ('shape', 'Shape', ['invl', 'sloper', 'invv'], '', 'invl')],
