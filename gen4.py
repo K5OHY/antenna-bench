@@ -101,13 +101,18 @@ def doublet(L, apex, shape):
     w = [W((-g / 2, 0, hc), (g / 2, 0, hc), R18, n=1), W((-g / 2, 0, hc), (-g / 2 - dx, 0, he), R18), W((g / 2, 0, hc), (g / 2 + dx, 0, he), R18)]
     return w, (1, 1), dict(ends=round(he / FT))
 
-RWD = 1e-3   # one radius for whip and drop wire (house rule for NEC-2). A 4 mm whip with a 0.5 mm drop gives the same gain within 0.05 dB on 40-15 m, 0.2 dB on 10 m
-def whip_doublet(apex, r=RWD, rdrop=None):
-    # K5OHY's portable 44 ft doublet: a 17 ft whip level on each side of center, 5 ft of wire clipped to each tip and hanging straight down
-    hc = apex * FT; g = G / 2; e = g + 17 * FT; lo = hc - 5 * FT; rd = rdrop or r
-    w = [W((-g, 0, hc), (g, 0, hc), r, n=1), W((-g, 0, hc), (-e, 0, hc), r), W((g, 0, hc), (e, 0, hc), r),
-         W((-e, 0, hc), (-e, 0, lo), rd), W((e, 0, hc), (e, 0, lo), rd)]
-    return w, (1, 1), dict(ends=round(lo / FT))
+RWD = 1e-3   # one radius for whip and drop wire (house rule for NEC-2)
+WVEE = 14.0   # degrees from hub to whip tip, estimated from K5OHY's photo (tips about 4 ft above the hub)
+def whip_doublet(apex, r=RWD, vee=WVEE):
+    # K5OHY's portable 44 ft doublet: two 17 ft whips in a shallow V, 5 ft of wire clipped to each tip and hanging straight down.
+    # Each whip leaves the hub at about twice the V angle and bends over until its tip is nearly level: four straight pieces on an arc
+    hc = apex * FT; g = G / 2; N = 4; pts = [(g, hc)]
+    for i in range(N):
+        t = np.radians(2 * vee * (1 - (i + 0.5) / N)); x, z = pts[-1]; pts.append((x + 17 * FT / N * np.cos(t), z + 17 * FT / N * np.sin(t)))
+    pts.append((pts[-1][0], pts[-1][1] - 5 * FT))
+    w = [W((-g, 0, hc), (g, 0, hc), r, n=1)]
+    for sg in (-1, 1): w += [W((sg * a[0], 0, a[1]), (sg * b[0], 0, b[1]), r) for a, b in zip(pts, pts[1:])]
+    return w, (1, 1), dict(ends=round(pts[-1][1] / FT), tips=round(pts[-2][1] / FT))
 
 def dipole20(h, shape, leg=None):
     hc = h * FT; leg = leg or 5.05; g = G
