@@ -61,10 +61,13 @@ for L_, sh in ((44, 'whip'), (44, 'flat'), (66, 'invv'), (135, 'flat')):
     check(f"doublet {L_} ft {sh}: wire in the model, ft", sum(np.linalg.norm(np.subtract(b, a)) for a, b, *_ in doublet(L_, 60, sh)[0]) / FT, L_, 0.05)
 # 8. random-wire vertical: every length is as long as its label says, and balances power
 for L_ in next(x[2] for d in DESIGNS if d['id'] == 'rybakov' for x in d['opts'] if x[0] == 'len'):
-    w, ex, _ = ryb_band(dict(len=L_, mount='raised', nrad=1), '20m')
+    w, ex, _ = ryb_band(dict(len=L_, mount='raised', nrad=1, rad=16.6), '20m')
     check(f"random-wire vertical {L_} ft: wire in the model, ft", (w[1][1][2] - w[0][0][2]) / FT, L_, 0.05)
     r = run(deck(w, 14.15, ex).replace(f"GN 2 0 0 0 {GND[0]} {GND[1]}", 'GN 1'))
     check(f"random-wire vertical {L_} ft: power balance over perfect ground", loop.hemi(r['pat']) / (1 - r['Ploss'] / r['Pin']), 1.0, 0.03)
+for L_ in (3, 11):   # short radials
+    w, ex, _ = ryb_band(dict(len=17.5, mount='raised', nrad=1, rad=L_), '20m'); check(f"random-wire vertical, {L_} ft radial: length in the model, ft", np.linalg.norm(np.subtract(w[2][1], w[2][0])) / FT, L_, 0.05)
+    r = run(deck(w, 14.15, ex).replace(f"GN 2 0 0 0 {GND[0]} {GND[1]}", 'GN 1')); check("  same: power balance over perfect ground", loop.hemi(r['pat']) / (1 - r['Ploss'] / r['Pin']), 1.0, 0.03)
 # 9. the page asks for the data file it was built with (a stale version would let browsers mix a new page with old data)
 import hashlib, re
 h_ = hashlib.sha256(open(os.path.join(HERE, 'classic.json'), 'rb').read()).hexdigest()[:10]
