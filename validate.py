@@ -65,9 +65,9 @@ for L_ in next(x[2] for d in DESIGNS if d['id'] == 'rybakov' for x in d['opts'] 
     check(f"random-wire vertical {L_} ft: wire in the model, ft", (w[1][1][2] - w[0][0][2]) / FT, L_, 0.05)
     r = run(deck(w, 14.15, ex).replace(f"GN 2 0 0 0 {GND[0]} {GND[1]}", 'GN 1'))
     check(f"random-wire vertical {L_} ft: power balance over perfect ground", loop.hemi(r['pat']) / (1 - r['Ploss'] / r['Pin']), 1.0, 0.03)
-# 9. Coastal 20 (choked): both lower wires are as long as labeled
-for L_ in (3, 11):
-    check(f"Coastal 20, {L_} ft lower wire: total wire in the model, ft", sum(np.linalg.norm(np.subtract(b, a)) for a, b, *_ in coastal_band(dict(low=L_, fh=4, cx='choke'), '20m')[0]) / FT, 17.5 + L_, 0.05)
+# 9. Coastal 20 (choked): every radial is as long as labeled
+for L_ in (3, 11, 17):
+    check(f"Coastal 20, {L_} ft radial: total wire in the model, ft", sum(np.linalg.norm(np.subtract(b, a)) for a, b, *_ in coastal_band(dict(low=L_, fh=4, cx='choke'), '20m')[0]) / FT, 17.5 + L_, 0.05)
 # 10. the page asks for the data file it was built with (a stale version would let browsers mix a new page with old data)
 import hashlib, re
 h_ = hashlib.sha256(open(os.path.join(HERE, 'classic.json'), 'rb').read()).hexdigest()[:10]

@@ -314,8 +314,8 @@ def ryb_band(o, band):
 
 R16 = 0.645e-3               # 16 AWG
 def coastal_band(o, band, k=2):
-    # Coastal 20 (Walt K4OGO): 17.5 ft of wire straight up from the feed point and a short lower wire as the only counterpoise, no radials.
-    # 3 ft lower wire hangs straight down in line with the top one. 11 ft (VA3QV's counterpoise) slopes out to just above the ground.
+    # Coastal 20 (Walt K4OGO): 17.5 ft of wire straight up from the feed point and one short radial.
+    # 3 ft lower wire hangs straight down in line with the top one. 11 ft (VA3QV's counterpoise) and 17 ft (about a quarter-wave on 20 m) slope out to just above the ground.
     # The lower wire is so short that half a segment matters: the feed segment is centered on the split, and every segment is about that long.
     up = 17.5 * FT; lo = o['low'] * FT; zf = o['fh'] * FT; g = 2 * 3 * FT / (2 * k + 1); n = lambda L: max(1, int(round(L / g)))
     a, b = (0, 0, zf - g / 2), (0, 0, zf + g / 2); ll = lo - g / 2; drop = ll if o['low'] == 3 else a[2] - 0.05
@@ -606,7 +606,7 @@ design('rybakov', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], perba
        build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=ryb_band)
 design('challenger', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('base', 'Base height', [1, 2, 3, 4], 'ft', 4), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=chal_band)
-design('coastal', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('cx', 'Coax', ['25', '50', 'choke'], '', '25'), ('low', 'Lower wire', [3, 11], 'ft', 3), ('fh', 'Feed point height', [4, 6, 10], 'ft', 4), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
+design('coastal', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('cx', 'Coax', ['25', '50', 'choke'], '', '25'), ('low', 'Radial', [3, 11, 17], 'ft', 3), ('fh', 'Feed point height', [4, 6, 10], 'ft', 4), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), valid=lambda o: o['gnd'] != 'salt' or o['cx'] == 'choke',   # NEC-2 doesn't converge for a wire 6 mm over salt water
        bandbuild=coastal_band)
 design('marauder', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
