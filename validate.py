@@ -59,5 +59,14 @@ for f, gc, zc in ((28.5, 15.1, 65 + 425j), (24.9, 14.6, None), (21.2, 12.5, None
 # 7. every doublet is as long as its label says
 for L_, sh in ((44, 'whip'), (44, 'flat'), (66, 'invv'), (135, 'flat')):
     check(f"doublet {L_} ft {sh}: wire in the model, ft", sum(np.linalg.norm(np.subtract(b, a)) for a, b, *_ in doublet(L_, 60, sh)[0]) / FT, L_, 0.05)
+# 8. random-wire vertical: every length is as long as its label says, and balances power
+for L_ in next(x[2] for d in DESIGNS if d['id'] == 'rybakov' for x in d['opts'] if x[0] == 'len'):
+    w, ex, _ = ryb_band(dict(len=L_, mount='raised', nrad=1), '20m')
+    check(f"random-wire vertical {L_} ft: wire in the model, ft", (w[1][1][2] - w[0][0][2]) / FT, L_, 0.05)
+    r = run(deck(w, 14.15, ex).replace(f"GN 2 0 0 0 {GND[0]} {GND[1]}", 'GN 1'))
+    check(f"random-wire vertical {L_} ft: power balance over perfect ground", loop.hemi(r['pat']) / (1 - r['Ploss'] / r['Pin']), 1.0, 0.03)
+# 9. Coastal 20: both lower wires are as long as labeled
+for L_ in (3, 11):
+    check(f"Coastal 20, {L_} ft lower wire: total wire in the model, ft", sum(np.linalg.norm(np.subtract(b, a)) for a, b, *_ in coastal_band(dict(low=L_, fh=4), '20m')[0]) / FT, 17.5 + L_, 0.05)
 print(f"\n{sum(r[3] for r in rows)}/{len(rows)} checks passed")
 sys.exit(0 if all(r[3] for r in rows) else 1)
