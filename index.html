@@ -616,6 +616,8 @@ const SHAPE={exp:'Expanded Lazy-H (44 ft wires, 22 ft apart)',lazy:'Lazy-H (1 λ
 const GNDS=[['poor','Poor','sand, rock, dry ground',5,1],['avg','Average','typical yards and fields',13,5],['good','Good','rich farmland, wet soil',20,30],['salt','Salt water','on the beach or a boat',81,5000]];
 const gName=g=>{const e=g&&GNDS.find(x=>x[3]===g[0]);return !e?'average ground':e[0]==='salt'?'salt water':e[1].toLowerCase()+' ground';};
 const IDS=Object.keys(META);
+/* the first 10 characters of classic.json's sha256: a new data file gets a new address, so a browser can't pair this page with an old copy. validate.py checks it */
+const DATA_V='3fb03b6ccc';
 let D=null;const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=x=>(x>0?'+':'')+x.toFixed(1);
@@ -1239,7 +1241,8 @@ $('fLen').addEventListener('input',e=>{$('fLenV').textContent=e.target.value;set
 addEventListener('hashchange',()=>route());
 let lastW=0;const ro=new ResizeObserver(()=>{const w=document.body.clientWidth;if(D&&Math.abs(w-lastW)>20){lastW=w;route(true)}});
 function boot(){const L=$('loadMsg');if(L){L.style.display='';L.innerHTML='Loading the antenna models…';}
-fetch('classic.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(j=>{D=j;if(L)L.style.display='none';syncAng();const o=IDS.map(id=>`<option value="${id}">${esc(META[id].name)}</option>`).join('');$('cA').innerHTML=o;$('cB').innerHTML=o;$('cA').value='doublet';$('cB').value='efhw';lastW=document.body.clientWidth;route();ro.observe(document.body);}).catch(e=>{if(L)L.innerHTML=`Couldn't load the antenna models (${esc(e.message||e)}). <button onclick="boot()">Try again</button>`;});}
+fetch('classic.json?v='+DATA_V).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(j=>{D=j;IDS.filter(id=>!D[id]).forEach(id=>{IDS.splice(IDS.indexOf(id),1);delete META[id];});   /* older data than this page: leave out what it doesn't have */
+  if(L)L.style.display='none';syncAng();const o=IDS.map(id=>`<option value="${id}">${esc(META[id].name)}</option>`).join('');$('cA').innerHTML=o;$('cB').innerHTML=o;$('cA').value='doublet';$('cB').value='efhw';lastW=document.body.clientWidth;route();ro.observe(document.body);}).catch(e=>{if(L)L.innerHTML=`Couldn't load the antenna models (${esc(e.message||e)}). <button onclick="boot()">Try again</button>`;});}
 boot();
 }
 </script>

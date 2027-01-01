@@ -68,5 +68,10 @@ for L_ in next(x[2] for d in DESIGNS if d['id'] == 'rybakov' for x in d['opts'] 
 # 9. Coastal 20 (choked): both lower wires are as long as labeled
 for L_ in (3, 11):
     check(f"Coastal 20, {L_} ft lower wire: total wire in the model, ft", sum(np.linalg.norm(np.subtract(b, a)) for a, b, *_ in coastal_band(dict(low=L_, fh=4, cx='choke'), '20m')[0]) / FT, 17.5 + L_, 0.05)
+# 10. the page asks for the data file it was built with (a stale version would let browsers mix a new page with old data)
+import hashlib, re
+h_ = hashlib.sha256(open(os.path.join(HERE, 'classic.json'), 'rb').read()).hexdigest()[:10]
+v_ = re.search(r"const DATA_V='(\w+)'", open(os.path.join(HERE, 'index.html')).read()).group(1)
+print(f"data version in index.html: {v_}, classic.json: {h_}"); check("index.html DATA_V matches classic.json (set it to the second value)", float(v_ == h_), 1.0, 0)
 print(f"\n{sum(r[3] for r in rows)}/{len(rows)} checks passed")
 sys.exit(0 if all(r[3] for r in rows) else 1)

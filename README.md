@@ -24,6 +24,8 @@ Each antenna lets you change height, length, radials, ground and feed line, then
 | `add_az.py` | Adds azimuth cuts at more elevation angles; run after `gen4.py` |
 | `validate.py` | Model sanity checks |
 
+After any change to `classic.json`, run `validate.py`: it prints the value to put in `DATA_V` in `index.html`, so browsers fetch the new data.
+
 To regenerate one design, run `ONLY=dipole python3 gen4.py`. Set `NEC2C=/path/to/nec2c` if `nec2c` is not on your PATH.
 
 ## Credits
