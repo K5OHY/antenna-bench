@@ -64,7 +64,7 @@ def analyse(wires, f, ex, gnd=GND, tl=()):
                      for e in sorted({2, 4, 6, 10, 14, 16, 20, 2 * int(round(float(el) / 2))})})
 
 # the reflection-only run is unreliable for radials close to the soil even when it looks consistent: take the split from the raised setups
-REFSPLIT = {'vertical': ('base', lambda v: float(v) >= 8), 'rybakov': ('mount', lambda v: v == 'raised'), 'coastal': ('cx', lambda v: v == 'choke')}
+REFSPLIT = {'vertical': ('base', lambda v: float(v) >= 8), 'rybakov': ('mount', lambda v: v == 'raised')}
 def split_ground(out):
     """Split NEC's Sommerfeld ground loss into reflection (far field) and near the antenna.
     far = power the reflection-coefficient (GN 0) run loses = 1 - cond - hemiS. That run is only valid when it is
@@ -310,21 +310,6 @@ def ryb_band(o, band):
             w.append(W((0, 0, zb), (rad * c, rad * s_, zb * 0.9), r))
         else:
             d = 0.35; w.append(W((0, 0, zb), (d * c, d * s_, HG), r)); w.append(W((d * c, d * s_, HG), ((rad - 0.4) * c, (rad - 0.4) * s_, HG), r))
-    return w, (1, 1), {}
-
-R16 = 0.645e-3               # 16 AWG
-def coastal_band(o, band, k=2):
-    # Coastal 20 (Walt K4OGO): 17.5 ft of wire straight up from the feed point and a short lower wire as the only counterpoise, no radials.
-    # 3 ft lower wire hangs straight down in line with the top one. 11 ft (VA3QV's counterpoise) slopes out to just above the ground.
-    # The lower wire is so short that half a segment matters: the feed segment is centered on the split, and every segment is about that long.
-    up = 17.5 * FT; lo = o['low'] * FT; zf = o['fh'] * FT; g = 2 * 3 * FT / (2 * k + 1); n = lambda L: max(1, int(round(L / g)))
-    a, b = (0, 0, zf - g / 2), (0, 0, zf + g / 2); ll = lo - g / 2; drop = ll if o['low'] == 3 else a[2] - 0.05
-    w = [W(a, b, R16, n=1), W(b, (0, 0, zf + up), R16, n=n(up - g / 2)),
-         W(a, (np.sqrt(max(ll ** 2 - drop ** 2, 0)), 0, a[2] - drop), R16, n=n(ll))]
-    if o['cx'] != 'choke':   # no choke at the feed point: the outside of the coax shield is a second lower wire. It drops to the soil and lies on it
-        # (modeled like our on-ground radials, 1 mm radius 6 mm up) as far as the radio, where a choke ends it
-        L = float(o['cx']) * FT; dx = 0.6; d = np.hypot(dx, a[2] - HG)
-        w += [W(a, (-dx, 0, HG), 1e-3, n=n(d)), W((-dx, 0, HG), (-dx - (L - d), 0, HG), 1e-3, n=n(L - d))]
     return w, (1, 1), {}
 
 CTRIM = {}
@@ -606,9 +591,6 @@ design('rybakov', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], perba
        build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=ryb_band)
 design('challenger', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('base', 'Base height', [1, 2, 3, 4], 'ft', 4), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=chal_band)
-design('coastal', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('cx', 'Coax', ['25', '50', 'choke'], '', '25'), ('low', 'Lower wire', [3, 11], 'ft', 3), ('fh', 'Feed point height', [4, 6, 10], 'ft', 4), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
-       build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), valid=lambda o: o['gnd'] != 'salt' or o['cx'] == 'choke',   # NEC-2 doesn't converge for a wire 6 mm over salt water
-       bandbuild=coastal_band)
 design('marauder', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=marauder_band)
 
