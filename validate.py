@@ -34,7 +34,7 @@ for d in DESIGNS:
     o = {x[0]: x[4] for x in d['opts']}
     w, ex, _ = d['bandbuild'](o, '20m') if d.get('perband') else d['build'](o)
     r = run(deck(w, 14.15, ex, tl=_.get('tl') or ()).replace(f"GN 2 0 0 0 {GND[0]} {GND[1]}", 'GN 1'))
-    tol = 0.05 if d['id'] == 'marauder' else 0.03   # 2000-ohm end feed + wires ending 1 ft from the other whip: NEC-2 balances to ~4% (0.2 dB)
+    tol = 0.05 if d['id'] in ('marauder', 'coastal') else 0.03   # 2000-ohm end feed + wires ending 1 ft from the other whip: NEC-2 balances to ~4% (0.2 dB). Coastal 20: same for the coax lying 6 mm over perfect ground
     check(f"{d['id']}: power balance over perfect ground", loop.hemi(r['pat']) / (1 - r['Ploss'] / r['Pin']), 1.0, tol)
 # 5. on-ground radials vs N6LF's field measurements (QEX 2009, 7.2 MHz, soil 15 mS/m eps 30, 33 ft radials on the ground)
 def onground(n, f=7.2, Lr=33 * FT):
@@ -65,8 +65,8 @@ for L_ in next(x[2] for d in DESIGNS if d['id'] == 'rybakov' for x in d['opts'] 
     check(f"random-wire vertical {L_} ft: wire in the model, ft", (w[1][1][2] - w[0][0][2]) / FT, L_, 0.05)
     r = run(deck(w, 14.15, ex).replace(f"GN 2 0 0 0 {GND[0]} {GND[1]}", 'GN 1'))
     check(f"random-wire vertical {L_} ft: power balance over perfect ground", loop.hemi(r['pat']) / (1 - r['Ploss'] / r['Pin']), 1.0, 0.03)
-# 9. Coastal 20: both lower wires are as long as labeled
+# 9. Coastal 20 (choked): both lower wires are as long as labeled
 for L_ in (3, 11):
-    check(f"Coastal 20, {L_} ft lower wire: total wire in the model, ft", sum(np.linalg.norm(np.subtract(b, a)) for a, b, *_ in coastal_band(dict(low=L_, fh=4), '20m')[0]) / FT, 17.5 + L_, 0.05)
+    check(f"Coastal 20, {L_} ft lower wire: total wire in the model, ft", sum(np.linalg.norm(np.subtract(b, a)) for a, b, *_ in coastal_band(dict(low=L_, fh=4, cx='choke'), '20m')[0]) / FT, 17.5 + L_, 0.05)
 print(f"\n{sum(r[3] for r in rows)}/{len(rows)} checks passed")
 sys.exit(0 if all(r[3] for r in rows) else 1)
