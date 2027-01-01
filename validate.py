@@ -34,7 +34,7 @@ for d in DESIGNS:
     o = {x[0]: x[4] for x in d['opts']}
     w, ex, _ = d['bandbuild'](o, '20m') if d.get('perband') else d['build'](o)
     r = run(deck(w, 14.15, ex, tl=_.get('tl') or ()).replace(f"GN 2 0 0 0 {GND[0]} {GND[1]}", 'GN 1'))
-    tol = 0.05 if d['id'] == 'marauder' else 0.03   # 2000-ohm end feed + wires ending 1 ft from the other whip: NEC-2 balances to ~4% (0.2 dB)
+    tol = 0.05 if d['id'] in ('marauder', 'coastal') else 0.03   # 2000-ohm end feed + wires ending 1 ft from the other whip: NEC-2 balances to ~4% (0.2 dB). Coastal 20: same for the coax lying 6 mm over perfect ground
     check(f"{d['id']}: power balance over perfect ground", loop.hemi(r['pat']) / (1 - r['Ploss'] / r['Pin']), 1.0, tol)
 # 5. on-ground radials vs N6LF's field measurements (QEX 2009, 7.2 MHz, soil 15 mS/m eps 30, 33 ft radials on the ground)
 def onground(n, f=7.2, Lr=33 * FT):
@@ -59,5 +59,14 @@ for f, gc, zc in ((28.5, 15.1, 65 + 425j), (24.9, 14.6, None), (21.2, 12.5, None
 # 7. every doublet is as long as its label says
 for L_, sh in ((44, 'whip'), (44, 'flat'), (66, 'invv'), (135, 'flat')):
     check(f"doublet {L_} ft {sh}: wire in the model, ft", sum(np.linalg.norm(np.subtract(b, a)) for a, b, *_ in doublet(L_, 60, sh)[0]) / FT, L_, 0.05)
+# 8. random-wire vertical: every length is as long as its label says, and balances power
+for L_ in next(x[2] for d in DESIGNS if d['id'] == 'rybakov' for x in d['opts'] if x[0] == 'len'):
+    w, ex, _ = ryb_band(dict(len=L_, mount='raised', nrad=1), '20m')
+    check(f"random-wire vertical {L_} ft: wire in the model, ft", (w[1][1][2] - w[0][0][2]) / FT, L_, 0.05)
+    r = run(deck(w, 14.15, ex).replace(f"GN 2 0 0 0 {GND[0]} {GND[1]}", 'GN 1'))
+    check(f"random-wire vertical {L_} ft: power balance over perfect ground", loop.hemi(r['pat']) / (1 - r['Ploss'] / r['Pin']), 1.0, 0.03)
+# 9. Coastal 20 (choked): both lower wires are as long as labeled
+for L_ in (3, 11):
+    check(f"Coastal 20, {L_} ft lower wire: total wire in the model, ft", sum(np.linalg.norm(np.subtract(b, a)) for a, b, *_ in coastal_band(dict(low=L_, fh=4, cx='choke'), '20m')[0]) / FT, 17.5 + L_, 0.05)
 print(f"\n{sum(r[3] for r in rows)}/{len(rows)} checks passed")
 sys.exit(0 if all(r[3] for r in rows) else 1)
