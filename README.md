@@ -23,6 +23,7 @@ Each antenna lets you change height, length, radials, ground and feed line, then
 | `loop.py` | NEC deck writer and output parser used by `gen4.py` |
 | `add_az.py` | Adds azimuth cuts at more elevation angles; run after `gen4.py` |
 | `validate.py` | Model sanity checks |
+| `engine/` | Separate modeling engine for any wire antenna, including buried radials ([how to use it](engine/README.md)) |
 
 After any change to `classic.json`, run `validate.py`: it prints the value to put in `DATA_V` in `index.html`, so browsers fetch the new data.
 
