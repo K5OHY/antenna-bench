@@ -300,7 +300,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
     </ul>
     <h2>2. Radials on the ground</h2>
     <p>NEC-2 can't model wires lying on or buried in soil. Radials "on the ground" are modeled 6 mm up, the height where NEC-2 matches N6LF's field measurements of radials on the ground (QEX 2009, 40 m: 4, 8, 16 and 32 radials measured 90, 52, 41 and 38 Ω; the model gives 96, 57, 44 and 40 Ω). Raised radials slope from the base down to stakes 6 in up.</p>
-    <p><b>Salt water is the exception.</b> NEC-2 gives wrong answers for wires this close to salt water, by up to 6 dB. Those results come from a second solver we wrote, <code>mom.py</code>. It agrees with NEC-2 on raised radials, and with N6LF's measurements on soil (90, 51, 40 and 38 Ω). We have no salt-water measurements to check it against. If you download one of these models and run it in NEC-2, it won't match the numbers here.</p>
+    <p><b>Salt water is the exception.</b> NEC-2 gives wrong answers for wires this close to salt water, by as much as 7 dB at low angles. Those results come from a second solver we wrote, <code>mom.py</code>. It agrees with NEC-2 on raised radials, and with N6LF's measurements on soil (90, 51, 40 and 38 Ω). We have no salt-water measurements to check it against. If you download one of these models and run it in NEC-2, it won't match the numbers here.</p>
     <h2>3. Where the ground loss goes (an estimate)</h2>
     <p>NEC-2 gives one number for the total power the ground absorbs. The site splits it in two:</p>
     <ul>
