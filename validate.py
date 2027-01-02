@@ -65,7 +65,34 @@ for L_ in next(x[2] for d in DESIGNS if d['id'] == 'rybakov' for x in d['opts'] 
     check(f"random-wire vertical {L_} ft: wire in the model, ft", (w[1][1][2] - w[0][0][2]) / FT, L_, 0.05)
     r = run(deck(w, 14.15, ex).replace(f"GN 2 0 0 0 {GND[0]} {GND[1]}", 'GN 1'))
     check(f"random-wire vertical {L_} ft: power balance over perfect ground", loop.hemi(r['pat']) / (1 - r['Ploss'] / r['Pin']), 1.0, 0.03)
-# 9. the page asks for the data file it was built with (a stale version would let browsers mix a new page with old data)
+# 9. salt water: mom.py (our second solver) replaces NEC-2 for radials on the ground. Check the solver, then the stored results
+import json, salt_ground as SG
+from mom import Antenna
+STORE = json.load(open(os.path.join(HERE, 'classic.json')))
+def second(w, nrad, f, soil, seg=0.25): return Antenna(SG.groups([list(a) + list(b) + [r, n] for a, b, r, n in w], nrad), f, *soil, seg)
+m = second(vbuild(4, 4, 14.15, leg=5.0)[0], 4, 14.15, (1, 1e7)); check('second solver: power balance over near-perfect ground', m.hemi() + m.cond, 1.0, 0.02)
+for n, meas in ((4, 89.8), (8, 51.8), (16, 40.5), (32, 37.7)):
+    w = [W((0, 0, SG.H), (0, 0, SG.H + G), 1e-3), W((0, 0, SG.H + G), (0, 0, SG.H + 0.245 * 299.79 / 7.2), 1e-3)] + [W((0, 0, SG.H), (33 * FT * np.cos(2 * np.pi * k / n), 33 * FT * np.sin(2 * np.pi * k / n), SG.H), 1e-3) for k in range(n)]
+    check(f"second solver, on-ground radials, {n} radials: feed R vs N6LF measured", second(w, n, 7.2, (30, 0.015)).Z.real, meas, 0.05 * meas)
+for soil in ('avg', 'salt'):
+    w, ex, _ = vbuild(4, 2, 14.15, leg=5.0); m = second(w, 2, 14.15, GROUNDS[soil]); r = run(deck(w, 14.15, ex, gnd=GROUNDS[soil]))
+    check(f"raised vertical, {soil}: second solver vs NEC-2, feed R", m.Z.real / r['Z'].real, 1.0, 0.03)
+    check("  same: gain at 20 deg, dB apart", 10 * np.log10(m.gain(np.radians([70]), np.radians(np.arange(0, 360, 10))).max()) - loop.gmax_el(r['pat'], 20), 0, 0.15)
+# 2 radials on salt water by hand: each radial is an open quarter-wave line over the sea; series R per metre from Carson's ground return with complex depth.
+# Compare with the model's loss resistance: feed R times the share that is neither radiated, lost on reflection nor lost in the wire
+for b in ('40m', '20m', '10m'):
+    f = BANDF[b]; w_ = 2e6 * np.pi * f; dc = 1 / np.sqrt(1j * w_ * 4e-7 * np.pi * 5.0)
+    zs = 1j * w_ * 2e-7 * np.log(2 * (SG.H + dc) / 1e-3); yp = 1j * w_ * 2 * np.pi * 8.854e-12 / np.log(2 * SG.H / 1e-3); by_hand = (np.sqrt(zs / yp) / np.tanh(np.sqrt(zs * yp) * 0.25 * 299.79 / f)).real / 2
+    r = STORE['vertical']['geos']['0|salt|2']['b'][b]
+    check(f'2 radials on salt water, {b}: ground loss resistance, stored vs by hand', r['Z'][0] * (1 - r['hemi'] - r['far'] - r['cond']), by_hand, 0.15 * by_hand)
+for d, k, n, g in SG.cases(STORE):
+    if k not in ('0|salt|2', 'salt|25|ground|1'): continue
+    for b in ('40m', '15m'):
+        m = Antenna(SG.groups(g['wb'][b], n), SG.BANDF[b], *SG.SALT, 0.1); r = SG.result(m)   # half the segment length used for the stored results
+        check(f"{d} {k} {b}: stored gain at 10 deg vs a finer model", g['b'][b]['g10'], r['g10'], 0.15); check("  same: stored share radiated", g['b'][b]['hemi'], r['hemi'], 0.015)
+left = [(k, b) for d, k, n, g in SG.cases(STORE) for b, r in g['b'].items() if not r.get('mom')]
+check('on-ground radials over salt water still using NEC-2 (run salt_ground.py)', len(left), 0, 0)
+# 10. the page asks for the data file it was built with (a stale version would let browsers mix a new page with old data)
 import hashlib, re
 h_ = hashlib.sha256(open(os.path.join(HERE, 'classic.json'), 'rb').read()).hexdigest()[:10]
 v_ = re.search(r"const DATA_V='(\w+)'", open(os.path.join(HERE, 'index.html')).read()).group(1)
