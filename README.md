@@ -11,7 +11,7 @@ Each antenna lets you change height, length, radials, ground and feed line, then
 - The antenna results come from `nec2c` (NEC-2) over Sommerfeld real ground, with average ground of εr 13 and 5 mS/m unless you pick another.
 - The feed line, balun and tuner are worked out in the browser from the NEC feed-point impedance.
 - Radials lying on the ground are modeled 6 mm above the soil. That height was calibrated to N6LF's measured on-ground radial data (QEX, 2009).
-- NEC-2 is wrong for radials that close to salt water, so those results come from `mom.py`, a second solver that matches NEC-2 on raised radials and N6LF's measurements on soil.
+- NEC-2 is wrong for radials that close to salt water, for the vertical's radials on any ground, and for the vertical at 8 ft. Those results come from `mom.py`, a second solver that matches NEC-2 at 4 ft and N6LF's measurements on soil.
 - `validate.py` runs the model checks: a free-space dipole, a quarter-wave over perfect ground, the power balance of every design, and the N6LF radial measurements. It exits with an error if any check fails.
 
 ## Files
@@ -24,7 +24,7 @@ Each antenna lets you change height, length, radials, ground and feed line, then
 | `loop.py` | NEC deck writer and output parser used by `gen4.py` |
 | `add_az.py` | Adds azimuth cuts at more elevation angles; run after `gen4.py` |
 | `mom.py` | Second antenna solver, written for wires a few mm above salt water (needs scipy) |
-| `salt_ground.py` | Replaces the salt-water, radials-on-the-ground results in `classic.json` using `mom.py`; run last, after `gen4.py` and `add_az.py` |
+| `second_solver.py` | Replaces the results NEC-2 gets wrong in `classic.json` using `mom.py`; run last, after `gen4.py` and `add_az.py` |
 | `validate.py` | Model sanity checks |
 
 After any change to `classic.json`, run `validate.py`: it prints the value to put in `DATA_V` in `index.html`, so browsers fetch the new data.

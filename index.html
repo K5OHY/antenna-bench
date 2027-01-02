@@ -300,7 +300,13 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
     </ul>
     <h2>2. Radials on the ground</h2>
     <p>NEC-2 can't model wires lying on or buried in soil. Radials "on the ground" are modeled 6 mm up, the height where NEC-2 matches N6LF's field measurements of radials on the ground (QEX 2009, 40 m: 4, 8, 16 and 32 radials measured 90, 52, 41 and 38 Ω; the model gives 96, 57, 44 and 40 Ω). Raised radials slope from the base down to stakes 6 in up.</p>
-    <p><b>Salt water is the exception.</b> NEC-2 gives wrong answers for wires this close to salt water, by as much as 7 dB at low angles. Those results come from a second solver we wrote, <code>mom.py</code>. It agrees with NEC-2 on raised radials, and with N6LF's measurements on soil (90, 51, 40 and 38 Ω). We have no salt-water measurements to check it against. If you download one of these models and run it in NEC-2, it won't match the numbers here.</p>
+    <p><b>Some results come from a second solver.</b> NEC-2 gives wrong answers in three cases, so we wrote <code>mom.py</code> for them:</p>
+    <ul>
+      <li><b>Radials on salt water</b> (quarter-wave vertical and Rybakov): NEC-2 is off by as much as 7 dB at low angles.</li>
+      <li><b>The quarter-wave vertical's radials on soil:</b> NEC-2 reads up to 3 dB low with 2 radials, and closer with more.</li>
+      <li><b>The quarter-wave vertical at 8 ft:</b> the radials drop steeply there, and NEC-2 reads up to 1.4 dB high on 17 to 10 m.</li>
+    </ul>
+    <p>The second solver agrees with NEC-2 on the vertical at 4 ft, and with N6LF's measurements on soil (90, 51, 40 and 38 Ω). We have no salt-water measurements to check it against. If you download one of these models and run it in NEC-2, it won't match the numbers here.</p>
     <h2>3. Where the ground loss goes (an estimate)</h2>
     <p>NEC-2 gives one number for the total power the ground absorbs. The site splits it in two:</p>
     <ul>
@@ -545,7 +551,7 @@ const META={
   geo:(o,w)=>{const L=w?(LEN(w,0)+LEN(w,1)+LEN(w,2)):33,g=gName(GNDS.filter(x=>x[0]===o.gnd).map(x=>[x[3]])[0]);return o.len==='res'?`${L.toFixed(1)} ft of 14 AWG hanging straight down, trimmed to resonance on ${bname(S.abnd)} and fed with coax, bottom end ${o.bottom} ft up (top at ${(o.bottom+L).toFixed(0)} ft), over ${g}. Run the coax straight out sideways for 15 ft or more so it doesn't couple to the antenna`:`${o.len} ft of 14 AWG hanging straight down, bottom end ${o.bottom} ft up (top at ${o.bottom+o.len} ft), fed in the middle with ladder line run out sideways to a tuner, over ${g}.`+(o.len===33?' This is L.B. Cebik\'s vertical doublet (he put the bottom at 10 ft)':'')}},
  vertical:{name:'Quarter-wave vertical',fit:["Nothing tall to hang it from, a small space, and it works in every direction. Beside salt water it gains about 5 dB on 20 m.", "It needs radials, and over average soil only about a quarter of your power leaves as signal."],short:'A quarter-wave whip over radials, trimmed for any band from 40 to 10 m, raised or on the ground.',sup:'1 tripod or stake',feed:{line:'rg8x',len:25,bal:'1:1 choke'},bals:['1:1 choke'],
   vids:[YT('Rjgcs5Z56as','Quarter-Wave Vertical Antenna Explained: Theory, Setup & How to Add Gain'),YT('pHmapk7EF-A','What Makes a Good Portable Vertical Antenna? 4 Verticals Compared'),YT('R1ZzjqHnc4E','Dipole vs Vertical for DX: Why Ground Matters')],reads:['gp4','vdgp','ir','gnds'],
-  geo:(o,w)=>{const L=i=>w&&w[i]?(Math.hypot(w[i][3]-w[i][0],w[i][4]-w[i][1],w[i][5]-w[i][2])/0.3048).toFixed(1):'?',wh=w?(+L(1)+1.64).toFixed(1):'?';return (o.base?`${wh} ft whip trimmed to resonance, base at ${o.base} ft, ${o.nrad} radials of ${L(2)} ft sloping down to stakes`:`${wh} ft whip trimmed to resonance, on the ground, ${o.nrad} radials of ${L(2)} ft lying on the soil`)+`, over ${gName(GNDS.filter(x=>x[0]===o.gnd).map(x=>[x[3]])[0])}`+(o.base?'':o.gnd==='salt'?SALTN:'. NEC-2 can\'t model wires on or in the soil, so these radials sit 6 mm up: the height at which NEC-2 matches N6LF\'s field measurements of radials lying on the ground (QEX 2009, 40 m: 4, 8, 16, 32 radials measured 90, 52, 41, 38 Ω; this model gives 96, 57, 44, 40 Ω)')}},
+  geo:(o,w)=>{const L=i=>w&&w[i]?(Math.hypot(w[i][3]-w[i][0],w[i][4]-w[i][1],w[i][5]-w[i][2])/0.3048).toFixed(1):'?',wh=w?(+L(1)+1.64).toFixed(1):'?';return (o.base?`${wh} ft whip trimmed to resonance, base at ${o.base} ft, ${o.nrad} radials of ${L(2)} ft sloping down to stakes`:`${wh} ft whip trimmed to resonance, on the ground, ${o.nrad} radials of ${L(2)} ft lying on the soil`)+`, over ${gName(GNDS.filter(x=>x[0]===o.gnd).map(x=>[x[3]])[0])}`+(o.base===8?STEEPN:o.base?'':o.gnd==='salt'?SALTN:SOILN)}},
  loop:{name:'Horizontal loop',fit:["Strong on the higher bands. On 10 m it peaks about 4 dB above a dipole at the same 40 ft.", "It takes three or four supports, 140 ft of wire and a tuner. On 40 m most of the signal goes nearly straight up, which suits close-in contacts, mostly by day."],short:'A full-wave flat loop: 140 ft of wire for 40 to 10 m, or 280 ft to add 80 m. Square or triangle, fed with ladder line and a tuner.',sup:'3 or 4 supports',feed:{line:'ll450',len:50,bal:'1:1'},bals:['1:1','4:1'],
   vids:[YT('x22FmEHIVPw','Horizontal Full-Wave Loop Antennas: Why I Built a 40m Loop'),YT('21W7lu5dmKo','Portable 40m Loop: Turning My Doublet Into a Horizontal Loop')],reads:['hloop','hl'],
   geo:o=>`${o.size} ft ${o.shape}, ${(o.size/(o.shape==='square'?4:3)).toFixed(1)} ft per side at ${o.h} ft, fed ${o.feed==='corner'?'at a corner':'at the middle of one side'}`},
@@ -614,8 +620,10 @@ const GNDS=[['poor','Poor','sand, rock, dry ground',5,1],['avg','Average','typic
 const gName=g=>{const e=g&&GNDS.find(x=>x[3]===g[0]);return !e?'average ground':e[0]==='salt'?'salt water':e[1].toLowerCase()+' ground';};
 const IDS=Object.keys(META);
 /* the first 10 characters of classic.json's sha256: a new data file gets a new address, so a browser can't pair this page with an old copy. validate.py checks it */
+const SECN=' so these numbers come from a second solver (see How it\'s modeled). Running this file in NEC-2 won\'t match them';
+const STEEPN='. NEC-2 reads high with radials this steep,'+SECN,SOILN='. NEC-2 reads low for radials lying on the soil,'+SECN;
 const SALTN='. NEC-2 gives wrong answers for radials lying this close to salt water, so these numbers come from a second solver (see How it\'s modeled). Running this file in NEC-2 won\'t match them';
-const DATA_V='8a5b206625';
+const DATA_V='347417f116';
 let D=null;const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=x=>(x>0?'+':'')+x.toFixed(1);
