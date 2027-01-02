@@ -65,8 +65,8 @@ for L_ in next(x[2] for d in DESIGNS if d['id'] == 'rybakov' for x in d['opts'] 
     check(f"random-wire vertical {L_} ft: wire in the model, ft", (w[1][1][2] - w[0][0][2]) / FT, L_, 0.05)
     r = run(deck(w, 14.15, ex).replace(f"GN 2 0 0 0 {GND[0]} {GND[1]}", 'GN 1'))
     check(f"random-wire vertical {L_} ft: power balance over perfect ground", loop.hemi(r['pat']) / (1 - r['Ploss'] / r['Pin']), 1.0, 0.03)
-# 9. salt water: mom.py (our second solver) replaces NEC-2 for radials on the ground. Check the solver, then the stored results
-import json, salt_ground as SG
+# 9. mom.py (our second solver) replaces NEC-2 for the vertical on the ground and at 8 ft, and for the Rybakov's ground radials over salt water. Check the solver, then the stored results
+import json, second_solver as SG
 from mom import Antenna
 STORE = json.load(open(os.path.join(HERE, 'classic.json')))
 def second(w, nrad, f, soil, seg=0.25): return Antenna(SG.groups([list(a) + list(b) + [r, n] for a, b, r, n in w], nrad), f, *soil, seg)
@@ -85,13 +85,14 @@ for b in ('40m', '20m', '10m'):
     zs = 1j * w_ * 2e-7 * np.log(2 * (SG.H + dc) / 1e-3); yp = 1j * w_ * 2 * np.pi * 8.854e-12 / np.log(2 * SG.H / 1e-3); by_hand = (np.sqrt(zs / yp) / np.tanh(np.sqrt(zs * yp) * 0.25 * 299.79 / f)).real / 2
     r = STORE['vertical']['geos']['0|salt|2']['b'][b]
     check(f'2 radials on salt water, {b}: ground loss resistance, stored vs by hand', r['Z'][0] * (1 - r['hemi'] - r['far'] - r['cond']), by_hand, 0.15 * by_hand)
-for d, k, n, g in SG.cases(STORE):
-    if k not in ('0|salt|2', 'salt|25|ground|1'): continue
-    for b in ('40m', '15m'):
-        m = Antenna(SG.groups(g['wb'][b], n), SG.BANDF[b], *SG.SALT, 0.1); r = SG.result(m)   # half the segment length used for the stored results
+m = second(vbuild(8, 8, 28.4, leg=2.0)[0], 8, 28.4, (1, 1e7)); check('second solver, vertical at 8 ft, 8 radials on 10 m: power balance over near-perfect ground (NEC-2: 1.25)', m.hemi() + m.cond, 1.0, 0.02)
+for d, k, n, gn, g in SG.cases(STORE):
+    if k not in ('0|salt|2', 'salt|25|ground|1', '0|avg|2', '8|avg|8'): continue
+    for b in ('40m', '15m') if 'salt' in k else ('40m', '10m'):
+        m = Antenna(SG.groups(g['wb'][b], n), SG.BANDF[b], *SG.SOIL[gn], 0.1); r = SG.result(m)   # half the segment length used for the stored results
         check(f"{d} {k} {b}: stored gain at 10 deg vs a finer model", g['b'][b]['g10'], r['g10'], 0.15); check("  same: stored share radiated", g['b'][b]['hemi'], r['hemi'], 0.015)
-left = [(k, b) for d, k, n, g in SG.cases(STORE) for b, r in g['b'].items() if not r.get('mom')]
-check('on-ground radials over salt water still using NEC-2 (run salt_ground.py)', len(left), 0, 0)
+left = [(k, b) for d, k, n, gn, g in SG.cases(STORE) for b, r in g['b'].items() if not r.get('mom')]
+check('results that need the second solver but still come from NEC-2 (run second_solver.py)', len(left), 0, 0)
 # 10. the page asks for the data file it was built with (a stale version would let browsers mix a new page with old data)
 import hashlib, re
 h_ = hashlib.sha256(open(os.path.join(HERE, 'classic.json'), 'rb').read()).hexdigest()[:10]
