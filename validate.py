@@ -98,6 +98,7 @@ left = [(k, b) for d, k, n, gn, g in SG.cases(STORE) for b, r in g['b'].items() 
 check('results that need the second solver but still come from NEC-2 (run second_solver.py)', len(left), 0, 0)
 # 10. the page asks for the data file it was built with (a stale version would let browsers mix a new page with old data)
 import hashlib, re
+bad_ = len(re.findall(r'NaN|Infinity', open(os.path.join(HERE, 'classic.json')).read())); check("classic.json has no NaN or Infinity (browsers reject the whole file, Python doesn't)", bad_, 0, 0)
 h_ = hashlib.sha256(open(os.path.join(HERE, 'classic.json'), 'rb').read()).hexdigest()[:10]
 v_ = re.search(r"const DATA_V='(\w+)'", open(os.path.join(HERE, 'index.html')).read()).group(1)
 print(f"data version in index.html: {v_}, classic.json: {h_}"); check("index.html DATA_V matches classic.json (set it to the second value)", float(v_ == h_), 1.0, 0)

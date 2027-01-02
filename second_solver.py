@@ -67,6 +67,8 @@ if __name__ == '__main__':
     for d, k, b, _, _ in R:
         r = D[d]['geos'][k]['b'][b]; kp = k.split('|')
         if d == 'vertical': rho = np.median([share(D[d]['geos'][f'4|{kp[1]}|{n}']['b'][b]) for n in (2, 4, 8, 16, 32)])
-        else: rho = np.mean([share(g['b'][b]) for q, g in D[d]['geos'].items() if 'raised' in q and q.split('|')[0] == kp[0] and q.split('|')[1] == kp[1] and q.split('|')[4] == kp[4] and g['b'][b].get('far') is not None])
+        else:
+            S = [(q.split('|')[4], share(g['b'][b])) for q, g in D[d]['geos'].items() if 'raised' in q and q.split('|')[0] == kp[0] and q.split('|')[1] == kp[1] and g['b'][b].get('far') is not None]
+            rho = np.mean([x for rad, x in S if rad == kp[4]] or [x for _, x in S])   # no usable raised setup at this radial length: use the other lengths
         r['far'] = round(float(min(rho * r['hemi'] / (1 - rho), max(0, 1 - r['hemi'] - r['cond']))), 3)
-    json.dump(D, open(F + '.tmp', 'w'), separators=(',', ':')); os.replace(F + '.tmp', F); print(len(R), 'results replaced')
+    json.dump(D, open(F + '.tmp', 'w'), separators=(',', ':'), allow_nan=False); os.replace(F + '.tmp', F); print(len(R), 'results replaced')
