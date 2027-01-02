@@ -61,10 +61,13 @@ for L_, sh in ((44, 'whip'), (44, 'flat'), (66, 'invv'), (135, 'flat')):
     check(f"doublet {L_} ft {sh}: wire in the model, ft", sum(np.linalg.norm(np.subtract(b, a)) for a, b, *_ in doublet(L_, 60, sh)[0]) / FT, L_, 0.05)
 # 8. random-wire vertical: every length is as long as its label says, and balances power
 for L_ in next(x[2] for d in DESIGNS if d['id'] == 'rybakov' for x in d['opts'] if x[0] == 'len'):
-    w, ex, _ = ryb_band(dict(len=L_, mount='raised', nrad=1), '20m')
+    w, ex, _ = ryb_band(dict(len=L_, mount='raised', nrad=1, rad=16.6), '20m')
     check(f"random-wire vertical {L_} ft: wire in the model, ft", (w[1][1][2] - w[0][0][2]) / FT, L_, 0.05)
     r = run(deck(w, 14.15, ex).replace(f"GN 2 0 0 0 {GND[0]} {GND[1]}", 'GN 1'))
     check(f"random-wire vertical {L_} ft: power balance over perfect ground", loop.hemi(r['pat']) / (1 - r['Ploss'] / r['Pin']), 1.0, 0.03)
+for L_ in (3, 11):   # short radials
+    w, ex, _ = ryb_band(dict(len=17.5, mount='raised', nrad=1, rad=L_), '20m'); check(f"random-wire vertical, {L_} ft radial: length in the model, ft", np.linalg.norm(np.subtract(w[2][1], w[2][0])) / FT, L_, 0.05)
+    r = run(deck(w, 14.15, ex).replace(f"GN 2 0 0 0 {GND[0]} {GND[1]}", 'GN 1')); check("  same: power balance over perfect ground", loop.hemi(r['pat']) / (1 - r['Ploss'] / r['Pin']), 1.0, 0.03)
 # 9. mom.py (our second solver) replaces NEC-2 for the vertical on the ground and at 8 ft, and for the Rybakov's ground radials over salt water. Check the solver, then the stored results
 import json, second_solver as SG
 from mom import Antenna
@@ -87,7 +90,7 @@ for b in ('40m', '20m', '10m'):
     check(f'2 radials on salt water, {b}: ground loss resistance, stored vs by hand', r['Z'][0] * (1 - r['hemi'] - r['far'] - r['cond']), by_hand, 0.15 * by_hand)
 m = second(vbuild(8, 8, 28.4, leg=2.0)[0], 8, 28.4, (1, 1e7)); check('second solver, vertical at 8 ft, 8 radials on 10 m: power balance over near-perfect ground (NEC-2: 1.25)', m.hemi() + m.cond, 1.0, 0.02)
 for d, k, n, gn, g in SG.cases(STORE):
-    if k not in ('0|salt|2', 'salt|25|ground|1', '0|avg|2', '8|avg|8'): continue
+    if k not in ('0|salt|2', 'salt|25|ground|1|16.6', 'salt|17.5|ground|1|3', '0|avg|2', '8|avg|8'): continue
     for b in ('40m', '15m') if 'salt' in k else ('40m', '10m'):
         m = Antenna(SG.groups(g['wb'][b], n), SG.BANDF[b], *SG.SOIL[gn], 0.1); r = SG.result(m)   # half the segment length used for the stored results
         check(f"{d} {k} {b}: stored gain at 10 deg vs a finer model", g['b'][b]['g10'], r['g10'], 0.15); check("  same: stored share radiated", g['b'][b]['hemi'], r['hemi'], 0.015)
@@ -95,6 +98,7 @@ left = [(k, b) for d, k, n, gn, g in SG.cases(STORE) for b, r in g['b'].items() 
 check('results that need the second solver but still come from NEC-2 (run second_solver.py)', len(left), 0, 0)
 # 10. the page asks for the data file it was built with (a stale version would let browsers mix a new page with old data)
 import hashlib, re
+bad_ = len(re.findall(r'NaN|Infinity', open(os.path.join(HERE, 'classic.json')).read())); check("classic.json has no NaN or Infinity (browsers reject the whole file, Python doesn't)", bad_, 0, 0)
 h_ = hashlib.sha256(open(os.path.join(HERE, 'classic.json'), 'rb').read()).hexdigest()[:10]
 v_ = re.search(r"const DATA_V='(\w+)'", open(os.path.join(HERE, 'index.html')).read()).group(1)
 print(f"data version in index.html: {v_}, classic.json: {h_}"); check("index.html DATA_V matches classic.json (set it to the second value)", float(v_ == h_), 1.0, 0)

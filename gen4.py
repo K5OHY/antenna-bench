@@ -74,7 +74,7 @@ def split_ground(out):
     for did, d in out.items():
         names = sorted(o['k'] for o in d['opts']); gi = names.index('gnd') if 'gnd' in names else None
         ents = [(k.split('|'), b, r) for k, g in d['geos'].items() for b, r in g['b'].items()]
-        rr = REFSPLIT.get(did); ri = names.index(rr[0]) if rr else None; li = names.index('len') if rr and 'len' in names else None
+        rr = REFSPLIT.get(did); ri = names.index(rr[0]) if rr else None; li = [names.index(x) for x in ('len', 'rad') if rr and x in names]
         def ok(kp, r): return (r['hemi'] - 0.02 <= r['hemiS'] <= 1 - r['cond'] + 0.02 and not r.get('mmBorrowed')
                                and (rr is None or rr[1](kp[ri])))
         for kp, b, r in ents:
@@ -83,7 +83,7 @@ def split_ground(out):
             else:
                 c = [(sum(a != x for a, x in zip(kp, kq)), kq, rq) for kq, bq, rq in ents
                      if bq == b and ok(kq, rq) and (gi is None or kq[gi] == kp[gi])
-                     and (li is None or kq[li] == kp[li])]   # the share depends on the pattern, so on the wire length too
+                     and all(kq[i] == kp[i] for i in li)]   # the share depends on the pattern, so on the wire and radial lengths too
                 if not c: r['far'] = None; continue
                 def rho_of(rq):
                     fq = max(0.0, 1 - rq['cond'] - rq['hemiS']); return fq / (rq['hemi'] + fq) if rq['hemi'] + fq > 0 else 0
@@ -297,11 +297,20 @@ def efrw(L, shape, top):
     w.append(W((-G, 0, feed), (-G - 17 * FT * 0.95, 0, 0.3), R18))   # 17 ft counterpoise sloping to the ground
     return w, (1, 1), dict(wire=L)
 
+def ryb_short(o, g=0.15):
+    # one short radial: same layout, but a 0.5 m feed segment would count as part of a 3 ft radial, so every segment here is about 0.15 m
+    raised = o['mount'] == 'raised'; zb = (3.5 if raised else 1) * FT; rl = o['rad'] * FT; top = zb + o['len'] * FT; n = lambda L: max(1, int(round(L / g)))
+    w = [W((0, 0, zb), (0, 0, zb + g), 1e-3, n=1), W((0, 0, zb + g), (0, 0, top), 1e-3, n=n(o['len'] * FT - g))]
+    if raised: w.append(W((0, 0, zb), (rl, 0, zb * 0.9), 1e-3, n=n(rl)))
+    else: w += [W((0, 0, zb), (0.35, 0, HG), 1e-3, n=3), W((0.35, 0, HG), (rl - 0.05, 0, HG), 1e-3, n=n(rl - 0.4))]
+    return w, (1, 1), {}
+
 def ryb_band(o, band):
     # Random-wire vertical (the classic Rybakov is 25 ft) through a 4:1 or 9:1 unun. 'raised': feed 3.5 ft up, radials run out nearly level (fence posts).
     # 'ground': unun at the foot of the pole (1 ft up), radials drop to the soil and lie on it (modeled 1 in up:
     # NEC-2 can't bury wires, so 1-2 ground radials come out somewhat optimistic).
-    whip = o['len'] * FT; rad = 16.6 * FT; r = 1e-3; n = o['nrad']
+    whip = o['len'] * FT; rad = o['rad'] * FT; r = 1e-3; n = o['nrad']
+    if o['rad'] < 16: return ryb_short(o)
     zb = 3.5 * FT if o['mount'] == 'raised' else 1 * FT
     w = [W((0, 0, zb), (0, 0, zb + G), r, n=1), W((0, 0, zb + G), (0, 0, zb + whip), r)]
     for k in range(n):
@@ -587,8 +596,9 @@ design('delta', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], perband
        build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=lambda o, b: delta_trim(o['bottom'], o['feed'], f=BANDF[b]))
 design('array', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('nel', 'Elements', [2, 3], '', 2), ('sp', 'Spacing', [0.1, 0.15, 0.2, 0.25], 'λ', 0.2), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (None, (5, 1), dict(gnd=o['gnd'])), bandbuild=array_band)
-design('rybakov', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('len', 'Wire length', [17.5, 20, 25, 29, 35.5, 43], 'ft', 25), ('mount', 'Radials', ['ground', 'raised'], '', 'raised'), ('nrad', 'How many radials', [1, 2, 4, 8, 16], '', 1), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
-       build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=ryb_band)
+design('rybakov', bands=['40m', '30m', '20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('len', 'Wire length', [17.5, 20, 25, 29, 35.5, 43], 'ft', 25), ('mount', 'Radials', ['ground', 'raised'], '', 'raised'), ('nrad', 'How many radials', [1, 2, 4, 8, 16], '', 1), ('rad', 'Radial length', [3, 11, 16.6], 'ft', 16.6), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
+       build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), valid=lambda o: o['nrad'] == 1 or o['rad'] > 16,   # short radials: one only
+       bandbuild=ryb_band)
 design('challenger', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('base', 'Base height', [1, 2, 3, 4], 'ft', 4), ('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
        build=lambda o: (None, (1, 1), dict(gnd=o['gnd'])), bandbuild=chal_band)
 design('marauder', bands=['20m', '17m', '15m', '12m', '10m'], perband=True, opts=[('gnd', 'Ground', ['poor', 'avg', 'good', 'salt'], '', 'avg')],
